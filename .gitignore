@@ -1,0 +1,21 @@
+# Logs
+logs
+*.log
+
+# Dependency directories
+node_modules/
+vendor/
+
+# Cache files
+.phpunit.cache/
+.eslintcache
+
+# Test results
+test-results/
+playwright-report/
+
+# Output of `wp-scripts plugin-zip`
+*.zip
+
+# dotenv environment variables file
+.env
