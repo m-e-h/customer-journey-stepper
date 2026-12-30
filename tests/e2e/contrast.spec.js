@@ -64,3 +64,32 @@ test( 'both styles retain contrast when the theme has a pale accent', async ( {
 		).toBeGreaterThanOrEqual( 3 );
 	}
 } );
+
+test( 'forced colors preserve the focus ring and three distinct states', async ( {
+	page,
+} ) => {
+	await page.emulateMedia( { forcedColors: 'active' } );
+	await page.goto(
+		process.env.STEPPER_DEMO_PATH || '/journey-stepper-demo/'
+	);
+	for ( const root of await page
+		.locator( '.wp-block-meh-journey-stepper' )
+		.all() ) {
+		const triggers = root.locator( '.meh-stepper__trigger' );
+		await triggers.first().press( 'ArrowDown' );
+		await expect( triggers.nth( 1 ) ).toBeFocused();
+		await expect( triggers.nth( 1 ) ).toHaveCSS( 'outline-style', 'solid' );
+		await expect( triggers.nth( 1 ) ).toHaveCSS( 'outline-width', '3px' );
+		await expect(
+			root.locator( '.is-complete .meh-stepper__check' )
+		).toBeVisible();
+		const fills = await root
+			.locator( '.meh-stepper__number' )
+			.evaluateAll( ( badges ) =>
+				badges.map(
+					( item ) => window.getComputedStyle( item ).backgroundColor
+				)
+			);
+		expect( fills[ 1 ] ).not.toBe( fills[ 2 ] );
+	}
+} );
