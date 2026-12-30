@@ -93,3 +93,80 @@ test( 'forced colors preserve the focus ring and three distinct states', async (
 		expect( fills[ 1 ] ).not.toBe( fills[ 2 ] );
 	}
 } );
+
+test( 'custom color and typography block supports adapt cleanly without breaking hierarchy', async ( {
+	page,
+} ) => {
+	await page.goto(
+		process.env.STEPPER_DEMO_PATH || '/journey-stepper-demo/'
+	);
+	const root = page.locator( '.wp-block-meh-journey-stepper' ).first();
+	await root.locator( '.meh-stepper__trigger' ).nth( 1 ).press( 'Enter' );
+
+	const measureTypography = () =>
+		root.evaluate( ( el ) => {
+			const px = ( sel, prop ) =>
+				parseFloat(
+					window.getComputedStyle( el.querySelector( sel ) )[ prop ]
+				);
+			return {
+				heading: px( '.meh-stepper__heading', 'fontSize' ),
+				label: px( '.meh-stepper__stage-heading', 'fontSize' ),
+				intro: px( '.meh-stepper__intro', 'fontSize' ),
+				desc: px( '.meh-stepper__description', 'fontSize' ),
+				introLH: px( '.meh-stepper__intro', 'lineHeight' ),
+				descLH: px( '.meh-stepper__description', 'lineHeight' ),
+			};
+		} );
+
+	const before = await measureTypography();
+	await root.evaluate( ( el ) => {
+		el.classList.add( 'has-background', 'has-text-color' );
+		el.style.backgroundColor = '#3b0764';
+		el.style.color = '#ffffff';
+		el.style.fontSize = '24px';
+		el.style.lineHeight = '2';
+	} );
+
+	const after = await measureTypography();
+	// Section heading and intro stick to their theme/preset styles; stages
+	// scale and inherit line-height from the block's typography supports.
+	expect( after.heading ).toBeCloseTo( before.heading, 1 );
+	expect( after.intro ).toBeCloseTo( before.intro, 1 );
+	expect( after.introLH ).toBeCloseTo( before.introLH, 1 );
+	expect( after.label ).toBeGreaterThan( before.label );
+	expect( after.desc ).toBeCloseTo( 24, 1 );
+	expect( after.label ).toBeGreaterThan( after.desc );
+	expect( after.descLH ).toBeCloseTo( 48, 0 );
+
+	const badgeStyles = await root.evaluate( ( el ) => {
+		const active = window.getComputedStyle(
+			el.querySelector( '.is-active .meh-stepper__number' )
+		);
+		const upcoming = window.getComputedStyle(
+			el.querySelector( '.is-upcoming .meh-stepper__number' )
+		);
+		const bg = window.getComputedStyle( el ).backgroundColor;
+		const text = Array.from(
+			el.querySelectorAll(
+				'.meh-stepper__label,.meh-stepper__intro,.is-active .meh-stepper__description'
+			),
+			( item ) => window.getComputedStyle( item ).color
+		);
+		return {
+			bg,
+			text,
+			activeBg: active.backgroundColor,
+			activeColor: active.color,
+			upcomingBg: upcoming.backgroundColor,
+		};
+	} );
+
+	expect( badgeStyles.upcomingBg ).toBe( 'rgba(0, 0, 0, 0)' );
+	expect( badgeStyles.activeBg ).not.toBe( badgeStyles.upcomingBg );
+	for ( const color of badgeStyles.text ) {
+		expect( contrast( color, badgeStyles.bg ) ).toBeGreaterThanOrEqual(
+			4.5
+		);
+	}
+} );

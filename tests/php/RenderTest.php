@@ -376,4 +376,42 @@ final class RenderTest extends TestCase {
 		$this->assertStringContainsString( '<h2 class="meh-stepper__heading" id="', $clamped_html );
 		$this->assertStringContainsString( '<h3 class="meh-stepper__stage-heading">', $clamped_html );
 	}
+
+	/**
+	 * Applies valid headerAlign classes and ignores invalid values.
+	 *
+	 * @return void
+	 */
+	public function test_applies_valid_header_alignment_and_ignores_invalid_values(): void {
+		$centered = $this->render_stepper(
+			array(
+				'heading'     => 'Centered Section',
+				'headerAlign' => 'center',
+			),
+			array(
+				array(
+					'label'       => 'First Stage',
+					'description' => 'Details',
+				),
+			)
+		);
+
+		$this->assertStringContainsString( '<header class="meh-stepper__header has-text-align-center">', $centered );
+
+		$invalid = $this->render_stepper(
+			array(
+				'heading'     => 'Invalid Align',
+				'headerAlign' => 'center" onclick="alert(1)',
+			),
+			array(
+				array(
+					'label'       => 'First Stage',
+					'description' => 'Details',
+				),
+			)
+		);
+
+		$this->assertStringContainsString( '<header class="meh-stepper__header">', $invalid );
+		$this->assertStringNotContainsString( 'onclick=', $invalid );
+	}
 }

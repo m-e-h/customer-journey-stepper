@@ -20,6 +20,10 @@
 			"type": "number",
 			"default": 2
 		},
+		"headerAlign": {
+			"type": "string",
+			"default": ""
+		},
 		"intro": {
 			"type": "string",
 			"default": "",
@@ -46,6 +50,7 @@
 		}
 	],
 	"supports": {
+		"html": false,
 		"align": [ "wide", "full" ],
 		"anchor": true,
 		"color": {

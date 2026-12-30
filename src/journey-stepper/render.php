@@ -55,6 +55,12 @@ $stage_heading_tag   = 'h' . $stage_heading_level;
 $heading = isset( $attributes['heading'] ) ? (string) $attributes['heading'] : '';
 $intro   = isset( $attributes['intro'] ) ? (string) $attributes['intro'] : '';
 
+$header_align = isset( $attributes['headerAlign'] ) ? (string) $attributes['headerAlign'] : '';
+$header_class = 'meh-stepper__header';
+if ( in_array( $header_align, array( 'left', 'center', 'right' ), true ) ) {
+	$header_class .= ' has-text-align-' . $header_align;
+}
+
 $autoplay          = ! empty( $attributes['autoplay'] );
 $autoplay_interval = isset( $attributes['autoplayInterval'] ) ? (int) $attributes['autoplayInterval'] : 5000;
 $autoplay_interval = max( 2000, min( 15000, $autoplay_interval ) );
@@ -170,7 +176,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 <section <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo wp_interactivity_data_wp_context( $root_context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 	<div class="meh-stepper__inner">
 		<?php if ( $has_heading || '' !== trim( $safe_intro ) ) : ?>
-			<header class="meh-stepper__header">
+			<header class="<?php echo esc_attr( $header_class ); ?>">
 				<?php if ( $has_heading ) : ?>
 					<<?php echo esc_attr( $heading_tag ); ?> class="meh-stepper__heading" id="<?php echo esc_attr( $wrapper['aria-labelledby'] ); ?>">
 						<?php echo wp_kses( $safe_heading, $allowed_heading_html ); ?>

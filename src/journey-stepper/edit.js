@@ -1,4 +1,5 @@
 import {
+	AlignmentControl,
 	BlockControls,
 	HeadingLevelDropdown,
 	InspectorControls,
@@ -33,6 +34,7 @@ export default function Edit( {
 	const {
 		heading,
 		headingLevel = 2,
+		headerAlign = '',
 		intro,
 		autoplay = false,
 		autoplayInterval = 5000,
@@ -132,6 +134,12 @@ export default function Edit( {
 		}
 	);
 
+	const headerClassName = [ 'left', 'center', 'right' ].includes(
+		headerAlign
+	)
+		? `meh-stepper__header has-text-align-${ headerAlign }`
+		: 'meh-stepper__header';
+
 	return (
 		<>
 			<BlockControls group="block">
@@ -142,6 +150,16 @@ export default function Edit( {
 						setAttributes( { headingLevel: nextLevel } )
 					}
 				/>
+				{ mode === 'default' && (
+					<AlignmentControl
+						value={ headerAlign }
+						onChange={ ( nextAlign ) =>
+							setAttributes( {
+								headerAlign: nextAlign || '',
+							} )
+						}
+					/>
+				) }
 			</BlockControls>
 			{ isSelected && contextValue.stageMenu }
 
@@ -232,7 +250,7 @@ export default function Edit( {
 						</Notice>
 					) }
 
-					<header className="meh-stepper__header">
+					<header className={ headerClassName }>
 						<RichText
 							tagName={ HeadingTag }
 							className="meh-stepper__heading"
