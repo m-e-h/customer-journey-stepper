@@ -45,8 +45,11 @@ for ( const width of [ 390, 1280 ] ) {
 		}
 
 		await root.locator( '.meh-stepper__trigger' ).nth( 1 ).click();
-		await expect( images.nth( 1 ) ).toBeVisible();
-		await images.nth( 1 ).evaluate( ( image ) => image.decode() );
+		const selected = images.nth( 1 );
+		await expect( selected ).toBeVisible();
+		// A lazy image can become visible before the browser selects its source.
+		await expect( selected ).toHaveJSProperty( 'complete', true );
+		await selected.evaluate( ( image ) => image.decode() );
 		expect(
 			sources[ 1 ].candidates.some( ( url ) => requests.has( url ) )
 		).toBe( true );
