@@ -14,6 +14,7 @@ import {
 
 const MIN_INTERVAL_MS = 2000;
 const MAX_INTERVAL_MS = 15000;
+const DESC_GAP_PX = 16;
 
 function isSplitLayout( grid ) {
 	return (
@@ -23,6 +24,60 @@ function isSplitLayout( grid ) {
 			.getPropertyValue( '--meh-layout' )
 			.trim() === 'split'
 	);
+}
+
+// Compute untransformed offsets and connector scales so desktop stage rows stay
+// compact and glide smoothly using transform/opacity only (zero CLS).
+function measureSplitMetrics( grid, activeIndex ) {
+	const stages = Array.from( grid.querySelectorAll( '.meh-stepper__stage' ) );
+
+	// Batch all layout reads before any style writes to avoid forced reflows.
+	const metrics = stages.map( ( stage ) => {
+		const desc = stage.querySelector( '.meh-stepper__description' );
+		const badge = stage.querySelector( '.meh-stepper__number' );
+		const descHeight = desc ? desc.offsetHeight : 0;
+		return {
+			stage,
+			offset: descHeight > 0 ? descHeight + DESC_GAP_PX : 0,
+			compactGap: Math.max(
+				0,
+				stage.offsetHeight - ( badge ? badge.offsetHeight : 0 )
+			),
+		};
+	} );
+
+	const maxOffset = Math.max( 0, ...metrics.map( ( item ) => item.offset ) );
+
+	grid.style.setProperty( '--meh-desc-max', `${ maxOffset }px` );
+	grid.style.setProperty(
+		'--meh-active-offset',
+		`${ metrics[ activeIndex ]?.offset || 0 }px`
+	);
+
+	metrics.forEach( ( { stage, offset, compactGap }, index ) => {
+		if ( index >= metrics.length - 1 ) {
+			return;
+		}
+		const fullLen = compactGap + maxOffset;
+		const compactScale = fullLen > 0 ? compactGap / fullLen : 0;
+		const activeScale = fullLen > 0 ? ( compactGap + offset ) / fullLen : 1;
+
+		stage.style.setProperty(
+			'--meh-compact-scale',
+			String( compactScale )
+		);
+		stage.style.setProperty( '--meh-active-scale', String( activeScale ) );
+	} );
+}
+
+function updateActiveOffset( grid, activeIndex ) {
+	const stages = grid.querySelectorAll( '.meh-stepper__stage' );
+	const desc = stages[ activeIndex ]?.querySelector(
+		'.meh-stepper__description'
+	);
+	const height = desc ? desc.offsetHeight : 0;
+	const offset = height > 0 ? height + DESC_GAP_PX : 0;
+	grid.style.setProperty( '--meh-active-offset', `${ offset }px` );
 }
 
 // On narrow accordion layouts, collapsing an earlier stage can push the newly
@@ -148,26 +203,23 @@ const { state } = store( 'meh/journey-stepper', {
 
 	callbacks: {
 		init() {
-			getContext().ready = true;
-			if ( ! getContext().autoplay ) {
-				return;
-			}
-
 			const context = getContext();
-			const mediaQuery = window.matchMedia(
-				'(prefers-reduced-motion: reduce)'
-			);
-			context.reducedMotion = mediaQuery.matches;
 			const { ref } = getElement();
 			const inner = ref.querySelector( '.meh-stepper__inner' );
 			const grid = ref.querySelector( '.meh-stepper__grid' );
-			context.isHovered = !! grid?.matches( ':hover' );
-			context.hasFocus = ref.matches( ':focus-within' );
 
 			const updateLayout = withScope( () => {
-				context.isWide = isSplitLayout( grid );
+				const wide = isSplitLayout( grid );
+				context.isWide = wide;
+				if ( wide && grid ) {
+					measureSplitMetrics( grid, context.activeIndex );
+				}
 			} );
+
+			// Measure before flipping `ready` so initial desktop positions and
+			// connector scales settle without triggering load transitions.
 			updateLayout();
+			context.ready = true;
 
 			let resizeObserver;
 			if ( window.ResizeObserver && inner ) {
@@ -176,6 +228,30 @@ const { state } = store( 'meh/journey-stepper', {
 			} else {
 				window.addEventListener( 'resize', updateLayout );
 			}
+
+			let active = true;
+			document.fonts?.ready?.then( () => {
+				if ( active ) {
+					updateLayout();
+				}
+			} );
+
+			if ( ! context.autoplay ) {
+				return () => {
+					active = false;
+					resizeObserver?.disconnect();
+					if ( ! resizeObserver ) {
+						window.removeEventListener( 'resize', updateLayout );
+					}
+				};
+			}
+
+			const mediaQuery = window.matchMedia(
+				'(prefers-reduced-motion: reduce)'
+			);
+			context.reducedMotion = mediaQuery.matches;
+			context.isHovered = !! grid?.matches( ':hover' );
+			context.hasFocus = ref.matches( ':focus-within' );
 
 			const handlePreferenceChange = withScope( ( event ) => {
 				context.reducedMotion = event.matches;
@@ -204,6 +280,7 @@ const { state } = store( 'meh/journey-stepper', {
 			}
 
 			return () => {
+				active = false;
 				resizeObserver?.disconnect();
 				if ( ! resizeObserver ) {
 					window.removeEventListener( 'resize', updateLayout );
@@ -218,6 +295,19 @@ const { state } = store( 'meh/journey-stepper', {
 					handlePreferenceChange
 				);
 			};
+		},
+
+		syncLayout() {
+			const context = getContext();
+			const activeIndex = context.activeIndex;
+			if ( ! context.isWide ) {
+				return;
+			}
+
+			const grid = getElement().ref.querySelector( '.meh-stepper__grid' );
+			if ( grid ) {
+				updateActiveOffset( grid, activeIndex );
+			}
 		},
 
 		manageAutoplay() {

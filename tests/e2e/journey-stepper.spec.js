@@ -45,8 +45,9 @@ test.describe( 'Customer Journey Stepper', () => {
 		await expect( descriptions.nth( 1 ) ).toBeHidden();
 		await expect( mediaPanels.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 
-		// Click stage 3 (index 2): stages 0 & 1 complete, stage 2 active, stage 3 upcoming.
-		await triggers.nth( 2 ).click();
+		// Click stage 3's outer padding area (outside the heading text) to confirm
+		// the full .meh-stepper__stage row acts as the click target.
+		await stages.nth( 2 ).click( { position: { x: 4, y: 4 } } );
 		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-complete\b/ );
 		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-complete\b/ );
 		await expect( stages.nth( 2 ) ).toHaveClass( /\bis-active\b/ );

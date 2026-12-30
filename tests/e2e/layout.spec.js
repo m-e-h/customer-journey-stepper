@@ -2,7 +2,7 @@ const { test, expect } = require( '@playwright/test' );
 
 const DEMO_PATH = process.env.STEPPER_DEMO_PATH || '/journey-stepper-demo/';
 
-test( 'autoplay keeps controls and media stationary at 1280px', async ( {
+test( 'autoplay keeps grid and media stationary with zero CLS while stages compact smoothly at 1280px', async ( {
 	page,
 } ) => {
 	await page.setViewportSize( { width: 1280, height: 900 } );
@@ -19,18 +19,17 @@ test( 'autoplay keeps controls and media stationary at 1280px', async ( {
 	);
 	test.setTimeout( total * 2 * autoplayInterval + 15000 );
 	const active = grid.locator( '.is-active .meh-stepper__trigger' );
-	const positions = () =>
+	const frameRects = () =>
 		grid.evaluate( ( element ) =>
 			[
 				element,
-				...element.querySelectorAll( '.meh-stepper__trigger' ),
 				element.querySelector( '.meh-stepper__media.is-active' ),
 			].map( ( item ) => {
 				const { x, y, width: w, height } = item.getBoundingClientRect();
 				return [ x, y, w, height ];
 			} )
 		);
-	const baseline = await positions();
+	const baseline = await frameRects();
 	const connectors = grid.locator( '.meh-stepper__connector' );
 	await expect( connectors ).toHaveCount( total - 1 );
 	const fill = connectors.first().locator( '.meh-stepper__progress' );
@@ -38,6 +37,7 @@ test( 'autoplay keeps controls and media stationary at 1280px', async ( {
 	const badges = grid.locator( '.meh-stepper__number' );
 	const first = await badges.first().boundingBox();
 	const next = await badges.nth( 1 ).boundingBox();
+	const third = await badges.nth( 2 ).boundingBox();
 	const track = await connectors.first().boundingBox();
 	const progress = await fill.boundingBox();
 	expect( track.y ).toBeCloseTo( first.y + first.height, 0 );
@@ -45,6 +45,8 @@ test( 'autoplay keeps controls and media stationary at 1280px', async ( {
 	expect( progress.y ).toBeCloseTo( track.y, 0 );
 	expect( progress.height ).toBeGreaterThan( 0 );
 	expect( progress.height ).toBeLessThan( track.height );
+	// Inactive stages stack compactly compared to the expanded active stage.
+	expect( third.y - next.y ).toBeLessThan( next.y - first.y );
 	await grid.evaluate( ( element ) => {
 		window.stepperShifts = [];
 		new window.PerformanceObserver( ( list ) => {
@@ -74,7 +76,7 @@ test( 'autoplay keeps controls and media stationary at 1280px', async ( {
 		await expect(
 			grid.locator( '.is-complete .meh-stepper__connector' )
 		).toHaveCount( current );
-		expect( await positions() ).toEqual( baseline );
+		expect( await frameRects() ).toEqual( baseline );
 		await expect(
 			grid.locator( '.meh-stepper__description:visible' )
 		).toHaveCount( 1 );

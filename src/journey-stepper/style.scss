@@ -179,7 +179,9 @@
 	font-variant-numeric: tabular-nums;
 	color: var(--meh-upcoming);
 	background-color: var(--meh-bg);
-	transition: transform 0.2s ease;
+	transition:
+		transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 0.22s ease;
 }
 
 .meh-stepper__check {
@@ -192,10 +194,20 @@
 	min-width: 0;
 	padding-block-start: 0.35rem;
 	overflow-wrap: break-word;
+	transition:
+		color 0.25s ease,
+		transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Stage visual states: upcoming, complete, active. */
 .meh-stepper__stage.is-upcoming {
+
+	.meh-stepper__number {
+		transition:
+			transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+			border-color 0.22s ease,
+			color 0.22s ease;
+	}
 
 	.meh-stepper__label {
 		color: var(--meh-upcoming);
@@ -325,6 +337,14 @@
 		--meh-layout: stacked;
 		position: relative;
 
+		/* Expand the native button hit area across the full stage row so
+		 * stage padding is clickable without non-semantic div handlers. */
+		&.is-ready .meh-stepper__trigger::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+		}
+
 		.meh-stepper__media:not(.is-active) {
 			display: none;
 		}
@@ -352,6 +372,8 @@
 			}
 
 			.meh-stepper__description {
+				position: relative;
+				z-index: 1;
 				padding-inline-start: 0;
 				margin-block-start: 0.75rem;
 			}
@@ -372,20 +394,66 @@
 
 		@container meh-stepper (width >= 52rem) {
 			--meh-layout: split;
+			--meh-stage-ease: 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 			display: grid;
 			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+			grid-template-rows: repeat(var(--meh-stage-count, 4), auto) minmax(var(--meh-desc-max, 6.5rem), 1fr);
 			column-gap: var(--meh-gap-grid);
 			align-items: start;
 
+			.meh-stepper__stage {
+				grid-column: 1;
+				padding-block: 0.625rem;
+				align-self: start;
+			}
+
+			.meh-stepper__stage.is-active {
+				z-index: 2;
+			}
+
+			/* Slide stages below the active one with transform only so
+			 * autoplay and manual changes never trigger layout shifts. */
+			.meh-stepper__stage.is-upcoming {
+				transform: translateY(var(--meh-active-offset, 6.5rem));
+			}
+
+			/* Keep descriptions out of flow so stage rows stay compact and
+			 * match the editor; transitions run only after hydration. */
+			.meh-stepper__description {
+				position: absolute;
+				inset-inline: 0;
+				inset-block-start: calc(100% - 0.125rem);
+				margin-block-start: 0;
+				opacity: 0;
+				visibility: hidden;
+				pointer-events: none;
+				transform: translateY(-0.375rem);
+			}
+
+			.meh-stepper__stage.is-active .meh-stepper__description {
+				opacity: 1;
+				visibility: visible;
+				pointer-events: auto;
+				transform: translateY(0);
+			}
+
+			/* Scale each connector in lockstep with the sliding stages using
+			 * transform only. Fixed layout height spans compact gap + max offset. */
 			.meh-stepper__connector {
 				display: block;
 				position: absolute;
 				background: var(--meh-border);
 				pointer-events: none;
 				inset-inline-start: calc(0.25rem + (var(--meh-marker-size) - var(--meh-connector-width)) / 2);
-				inset-block-start: calc(0.75rem + var(--meh-marker-size));
-				inset-block-end: -0.75rem;
+				inset-block-start: calc(0.875rem + var(--meh-marker-size));
+				height: calc(100% - var(--meh-marker-size) + var(--meh-desc-max, 6.5rem));
 				width: var(--meh-connector-width);
+				transform-origin: top;
+				transform: scaleY(var(--meh-compact-scale, 0.22));
+			}
+
+			.meh-stepper__stage.is-active .meh-stepper__connector {
+				transform: scaleY(var(--meh-active-scale, 1));
 			}
 
 			.meh-stepper__progress {
@@ -397,9 +465,29 @@
 				transform-origin: top;
 			}
 
-			/* Reserve each description’s intrinsic height, even when inactive. */
-			.meh-stepper__stage:not(.is-active) .meh-stepper__description {
-				visibility: hidden;
+			&.is-ready {
+
+				.meh-stepper__stage {
+					transition: transform var(--meh-stage-ease);
+				}
+
+				.meh-stepper__connector {
+					transition: transform var(--meh-stage-ease), background-color 0.25s ease;
+				}
+
+				.meh-stepper__description {
+					transition:
+						opacity 0.2s ease,
+						transform 0.25s ease,
+						visibility 0s linear 0.25s;
+				}
+
+				.meh-stepper__stage.is-active .meh-stepper__description {
+					transition:
+						opacity 0.3s ease 0.1s,
+						transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.08s,
+						visibility 0s;
+				}
 			}
 
 			/* Keep a consistent line length across fallback and theme fonts. */
@@ -407,18 +495,12 @@
 				max-inline-size: 38ch;
 			}
 
-			.meh-stepper__stage {
-				grid-column: 1;
-				padding-block: 0.5rem;
-				align-self: stretch;
-			}
-
 			.meh-stepper__media {
 				grid-column: 2;
-				grid-row: 1 / calc(var(--meh-stage-count, 4) + 1);
-				align-self: center;
+				grid-row: 1 / -1;
+				align-self: start;
 				margin-block: 0;
-				transition: opacity 0.3s ease;
+				transition: opacity 0.35s ease;
 			}
 
 			/* Only the visible panel participates in layout. Native lazy loading
@@ -442,16 +524,41 @@
 
 @media (hover: hover) {
 
-	.meh-stepper__grid.is-ready .meh-stepper__trigger:hover {
+	.meh-stepper__grid.is-ready .meh-stepper__stage:not(.is-active) {
 
-		.meh-stepper__label {
-			text-decoration: underline;
-			text-underline-offset: 0.2em;
+		.meh-stepper__trigger:hover {
+
+			.meh-stepper__label {
+				color: var(--meh-fg);
+			}
+
+			.meh-stepper__number {
+				border-color: var(--meh-accent);
+			}
 		}
 
+		&.is-upcoming .meh-stepper__trigger:hover .meh-stepper__number {
+			color: var(--meh-fg);
+		}
+	}
+
+	.wp-block-meh-journey-stepper.has-text-color
+	.meh-stepper__grid.is-ready
+	.meh-stepper__stage:not(.is-active)
+	.meh-stepper__trigger:hover
+	.meh-stepper__label {
+		color: inherit;
+	}
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+
+	.meh-stepper__grid.is-ready
+	.meh-stepper__stage:not(.is-active)
+	.meh-stepper__trigger:hover {
+
 		.meh-stepper__number {
-			outline: 2px solid var(--meh-accent);
-			outline-offset: 2px;
+			transform: scale(1.08);
 		}
 	}
 }
@@ -463,8 +570,20 @@
 		display: none;
 	}
 
+	.meh-stepper__stage,
+	.meh-stepper__connector,
+	.meh-stepper__description,
+	.meh-stepper__stage.is-active .meh-stepper__description {
+		transition: none;
+	}
+
+	.meh-stepper__description {
+		transform: none;
+	}
+
 	.meh-stepper__trigger,
 	.meh-stepper__number,
+	.meh-stepper__label,
 	.meh-stepper__media,
 	.meh-stepper__media.is-active {
 		transition: none;
@@ -490,6 +609,7 @@
 		border: 2px solid CanvasText;
 		background-color: Canvas;
 		color: CanvasText;
+		transition: none;
 	}
 
 	.meh-stepper__stage {

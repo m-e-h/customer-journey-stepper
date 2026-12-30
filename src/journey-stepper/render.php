@@ -156,6 +156,7 @@ $safe_intro   = wp_kses( $intro, $allowed_copy_html );
 $wrapper     = array(
 	'data-wp-interactive'      => 'meh/journey-stepper',
 	'data-wp-init'             => 'callbacks.init',
+	'data-wp-watch---layout'   => 'callbacks.syncLayout',
 	'data-wp-watch---autoplay' => 'callbacks.manageAutoplay',
 	'data-wp-on--focusin'      => 'actions.updateFocus',
 	'data-wp-on--focusout'     => 'actions.updateFocus',
