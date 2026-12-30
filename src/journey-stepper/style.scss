@@ -345,11 +345,9 @@
 			display: block;
 			opacity: 0;
 			visibility: hidden;
-			transform: translateY(0.5rem);
 			pointer-events: none;
 			transition:
 				opacity 0.3s ease,
-				transform 0.3s ease,
 				visibility 0s linear 0.3s;
 		}
 
@@ -360,11 +358,9 @@
 		.meh-stepper__media.is-active {
 			opacity: 1;
 			visibility: visible;
-			transform: translateY(0);
 			pointer-events: auto;
 			transition:
 				opacity 0.3s ease,
-				transform 0.3s ease,
 				visibility 0s linear 0s;
 		}
 	}
