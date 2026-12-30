@@ -496,6 +496,22 @@
 	}
 }
 
+@media (hover: hover) {
+
+	.meh-stepper__grid.is-ready .meh-stepper__trigger:hover {
+
+		.meh-stepper__label {
+			text-decoration: underline;
+			text-underline-offset: 0.2em;
+		}
+
+		.meh-stepper__number {
+			outline: 2px solid var(--meh-accent);
+			outline-offset: 2px;
+		}
+	}
+}
+
 /* Respect prefers-reduced-motion: remove all transitions and movement. */
 @media (prefers-reduced-motion: reduce) {
 
