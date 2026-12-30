@@ -124,6 +124,9 @@ export default function Edit( {
 		},
 		{
 			allowedBlocks: ALLOWED_BLOCKS,
+			// Like core Tabs, anchor child toolbars to the whole block so
+			// they don't cover the preceding stage's preview button.
+			__experimentalCaptureToolbars: true,
 			templateLock: parentLock ? undefined : 'insert',
 			renderAppender: false,
 		}

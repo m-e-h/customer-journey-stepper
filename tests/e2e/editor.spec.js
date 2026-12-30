@@ -196,12 +196,32 @@ test( 'the media picker, toolbar and image settings follow the selected stage', 
 	const firstId = await chooseImage( page );
 	await expect( preview ).toBeVisible();
 	const firstUrl = await preview.getAttribute( 'src' );
+	await expect( replace ).toBeVisible();
+	// Gutenberg remembers the sidebar state between editing sessions.
+	const settings = page.getByRole( 'button', {
+		name: 'Settings',
+		exact: true,
+	} );
+	if ( ( await settings.getAttribute( 'aria-pressed' ) ) === 'false' ) {
+		await settings.click();
+	}
+	const panel = page.getByRole( 'button', {
+		name: 'Stage image',
+		exact: true,
+	} );
+	if ( ( await panel.getAttribute( 'aria-expanded' ) ) === 'false' ) {
+		await panel.click();
+	}
 	await alt.fill( 'Workspace readiness' );
 	await expect( preview ).toHaveAttribute( 'alt', 'Workspace readiness' );
 	await page.getByLabel( 'Mark image as decorative' ).check();
 	await expect( preview ).toHaveAttribute( 'alt', '' );
 
-	await root.getByRole( 'button', { name: 'Preview stage 01' } ).click();
+	// The toolbar for stage 03 must leave the preceding marker clickable.
+	await root.getByRole( 'button', { name: 'Preview stage 03' } ).click();
+	await expect(
+		page.getByRole( 'button', { name: 'Add image', exact: true } )
+	).toBeVisible();
 	await expect( picker ).toBeVisible();
 	await expect( preview ).toHaveCount( 0 );
 	await root.getByRole( 'button', { name: 'Preview stage 02' } ).click();
