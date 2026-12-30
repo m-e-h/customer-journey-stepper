@@ -29,55 +29,6 @@ const ALLOWED_BLOCKS = [ 'meh/journey-stage' ];
 const MIN_STAGES = 3;
 const MAX_STAGES = 6;
 
-const DEFAULT_TEMPLATE = [
-	[
-		'meh/journey-stage',
-		{
-			label: __(
-				'Capture and enrich signals',
-				'customer-journey-stepper'
-			),
-			description: __(
-				'Connect account, onboarding, and product activity from one integration so every team works from the same live picture.',
-				'customer-journey-stepper'
-			),
-		},
-	],
-	[
-		'meh/journey-stage',
-		{
-			label: __( 'Evaluate in real time', 'customer-journey-stepper' ),
-			description: __(
-				'Score readiness and highlight friction automatically as customers move through workspace setup and first value.',
-				'customer-journey-stepper'
-			),
-		},
-	],
-	[
-		'meh/journey-stage',
-		{
-			label: __(
-				'Route and automate next steps',
-				'customer-journey-stepper'
-			),
-			description: __(
-				'Trigger tailored checklists, owner alerts, and playbooks the moment an account qualifies or stalls.',
-				'customer-journey-stepper'
-			),
-		},
-	],
-	[
-		'meh/journey-stage',
-		{
-			label: __( 'Measure lasting outcomes', 'customer-journey-stepper' ),
-			description: __(
-				'Compare conversion speed and retention across cohorts so your team can continuously refine every milestone.',
-				'customer-journey-stepper'
-			),
-		},
-	],
-];
-
 export default function Edit( { attributes, setAttributes, clientId } ) {
 	const {
 		heading,
@@ -173,7 +124,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		},
 		{
 			allowedBlocks: ALLOWED_BLOCKS,
-			template: DEFAULT_TEMPLATE,
 			// Keep Gutenberg's movers. Route count changes through bounded actions
 			// so paste, multi-delete and duplication cannot skip the limits.
 			templateLock: parentLock ? undefined : 'insert',

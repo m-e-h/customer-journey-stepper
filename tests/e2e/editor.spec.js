@@ -16,13 +16,22 @@ async function insertStepper( page ) {
 	);
 	await page.evaluate( () => {
 		const { blocks, data } = window.wp;
+		const item = data
+			.select( 'core/block-editor' )
+			.getInserterItems()
+			.find( ( entry ) => entry.name === 'meh/journey-stepper' );
 		data.dispatch( 'core/block-editor' ).insertBlock(
-			blocks.createBlock( 'meh/journey-stepper' )
+			blocks.createBlock(
+				item.name,
+				item.initialAttributes,
+				blocks.createBlocksFromInnerBlocksTemplate( item.innerBlocks )
+			)
 		);
 	} );
 	const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
 	const root = canvas.locator( '.meh-stepper-editor' );
 	await expect( root.locator( '.meh-stepper__stage' ) ).toHaveCount( 4 );
+	await expect( root ).toHaveClass( /alignfull/ );
 	await page.keyboard.press( 'Escape' );
 	await page.keyboard.press( 'Escape' );
 	return root;
