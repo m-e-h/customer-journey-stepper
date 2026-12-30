@@ -16,4 +16,5 @@ export const StepperEditorContext =
 		setActiveIndex: () => {},
 		stageClientIds: [],
 		stageHeadingTag: 'h3',
+		stageMenu: null,
 	} ) );

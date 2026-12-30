@@ -17,7 +17,6 @@ import {
 	RangeControl,
 	ToggleControl,
 } from '@wordpress/components';
-import { createBlock, cloneBlock } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useState } from '@wordpress/element';
@@ -25,12 +24,16 @@ import { __, sprintf } from '@wordpress/i18n';
 
 import { imageChange } from '../journey-stage/image';
 import { StepperEditorContext } from './context';
+import StageMenu, { MIN_STAGES, MAX_STAGES } from './stage-menu';
 
 const ALLOWED_BLOCKS = [ 'meh/journey-stage' ];
-const MIN_STAGES = 3;
-const MAX_STAGES = 6;
 
-export default function Edit( { attributes, setAttributes, clientId } ) {
+export default function Edit( {
+	attributes,
+	setAttributes,
+	clientId,
+	isSelected,
+} ) {
 	const {
 		heading,
 		headingLevel = 2,
@@ -41,8 +44,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 
 	const [ activeIndex, setActiveIndex ] = useState( 0 );
 	const mode = useBlockEditingMode();
-	const { updateBlockAttributes, replaceInnerBlocks, selectBlock } =
-		useDispatch( blockEditorStore );
+	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 
 	const { stages, selectedBlockClientId, parentLock } = useSelect(
 		( select ) => {
@@ -105,14 +107,30 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 	const HeadingTag = `h${ clampedHeadingLevel }`;
 	const stageHeadingTag = `h${ Math.min( 6, clampedHeadingLevel + 1 ) }`;
 
+	const canManage = mode === 'default' && ! parentLock;
 	const contextValue = useMemo(
 		() => ( {
 			activeIndex: safeActiveIndex,
 			setActiveIndex,
 			stageClientIds,
 			stageHeadingTag,
+			// Render the same menu in the selected block's toolbar.
+			stageMenu: canManage && (
+				<StageMenu
+					parentId={ clientId }
+					stages={ stages }
+					index={ safeActiveIndex }
+				/>
+			),
 		} ),
-		[ safeActiveIndex, stageClientIds, stageHeadingTag ]
+		[
+			safeActiveIndex,
+			stageClientIds,
+			stageHeadingTag,
+			canManage,
+			clientId,
+			stages,
+		]
 	);
 
 	const blockProps = useBlockProps( {
@@ -125,49 +143,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		},
 		{
 			allowedBlocks: ALLOWED_BLOCKS,
-			// Keep Gutenberg's movers. Route count changes through bounded actions
-			// so paste, multi-delete and duplication cannot skip the limits.
 			templateLock: parentLock ? undefined : 'insert',
 			renderAppender: false,
 		}
 	);
-
-	const canManage = mode === 'default' && ! parentLock;
-	const canAdd = canManage && stages.length < MAX_STAGES;
-	const canRemove =
-		canManage &&
-		stages.length > MIN_STAGES &&
-		! activeStage?.attributes.lock?.remove;
-
-	function addStage( duplicate = false ) {
-		if ( ! canAdd ) {
-			return;
-		}
-		const stage = duplicate
-			? cloneBlock( activeStage )
-			: createBlock( 'meh/journey-stage' );
-		const next = [ ...stages ];
-		next.splice(
-			duplicate ? safeActiveIndex + 1 : stages.length,
-			0,
-			stage
-		);
-		replaceInnerBlocks( clientId, next );
-		selectBlock( stage.clientId );
-	}
-
-	function removeStage() {
-		if ( ! canRemove ) {
-			return;
-		}
-		const next = stages.filter(
-			( item ) => item.clientId !== activeStage.clientId
-		);
-		replaceInnerBlocks( clientId, next );
-		selectBlock(
-			next[ Math.min( safeActiveIndex, next.length - 1 ) ].clientId
-		);
-	}
 
 	const activeMediaUrl =
 		activeMedia?.media_details?.sizes?.large?.source_url ||
@@ -209,6 +188,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					}
 				/>
 			</BlockControls>
+			{ isSelected && contextValue.stageMenu }
 
 			{ mode === 'default' && (
 				<InspectorControls>
@@ -272,7 +252,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							{ sprintf(
 								/* translators: %d: minimum number of journey stages */
 								__(
-									'Customer Journey Stepper requires at least %d stages. Add more stages below.',
+									'Customer Journey Stepper requires at least %d stages. Use the Stages menu in the block toolbar to add more.',
 									'customer-journey-stepper'
 								),
 								MIN_STAGES
@@ -341,69 +321,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 
 					<div className="meh-stepper-editor__grid">
 						<StepperEditorContext.Provider value={ contextValue }>
-							<div className="meh-stepper-editor__list">
-								<div { ...innerBlocksProps } />
-								{ canManage && (
-									<div className="meh-stepper-editor__actions">
-										<Button
-											variant="primary"
-											disabled={ ! canAdd }
-											onClick={ () => addStage() }
-										>
-											{ __(
-												'Add stage',
-												'customer-journey-stepper'
-											) }
-										</Button>
-										<span aria-live="polite">
-											{ sprintf(
-												/* translators: 1: current count, 2: maximum count. */
-												__(
-													'%1$d of %2$d stages',
-													'customer-journey-stepper'
-												),
-												stages.length,
-												MAX_STAGES
-											) }
-										</span>
-										{ activeStage && (
-											<>
-												<Button
-													variant="secondary"
-													disabled={ ! canAdd }
-													onClick={ () =>
-														addStage( true )
-													}
-												>
-													{ sprintf(
-														/* translators: %s: stage number. */
-														__(
-															'Duplicate stage %s',
-															'customer-journey-stepper'
-														),
-														activeStepNumber
-													) }
-												</Button>
-												<Button
-													variant="tertiary"
-													isDestructive
-													disabled={ ! canRemove }
-													onClick={ removeStage }
-												>
-													{ sprintf(
-														/* translators: %s: stage number. */
-														__(
-															'Remove stage %s',
-															'customer-journey-stepper'
-														),
-														activeStepNumber
-													) }
-												</Button>
-											</>
-										) }
-									</div>
-								) }
-							</div>
+							<div { ...innerBlocksProps } />
 						</StepperEditorContext.Provider>
 
 						<div className="meh-stepper-editor__media-column">

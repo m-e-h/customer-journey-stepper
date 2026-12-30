@@ -1,0 +1,121 @@
+import {
+	BlockControls,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
+import { cloneBlock, createBlock } from '@wordpress/blocks';
+import {
+	MenuGroup,
+	MenuItem,
+	ToolbarDropdownMenu,
+} from '@wordpress/components';
+import { useDispatch } from '@wordpress/data';
+import { __, sprintf } from '@wordpress/i18n';
+
+export const MIN_STAGES = 3;
+export const MAX_STAGES = 6;
+
+// Gutenberg's movers still operate on the inner blocks. Only count changes
+// go through this menu, so native paste and multi-delete can't skip the limits.
+export default function StageMenu( { parentId, stages, index } ) {
+	const { replaceInnerBlocks, selectBlock } = useDispatch( blockEditorStore );
+	const activeStage = stages[ index ];
+	const stepNumber = String( index + 1 ).padStart( 2, '0' );
+	const canAdd = stages.length < MAX_STAGES;
+	const canRemove =
+		stages.length > MIN_STAGES && ! activeStage?.attributes.lock?.remove;
+
+	function addStage( duplicate = false ) {
+		if ( ! canAdd ) {
+			return;
+		}
+		const stage = duplicate
+			? cloneBlock( activeStage )
+			: createBlock( 'meh/journey-stage' );
+		const next = [ ...stages ];
+		next.splice( duplicate ? index + 1 : stages.length, 0, stage );
+		replaceInnerBlocks( parentId, next );
+		selectBlock( stage.clientId );
+	}
+
+	function removeStage() {
+		if ( ! canRemove ) {
+			return;
+		}
+		const next = stages.filter(
+			( item ) => item.clientId !== activeStage.clientId
+		);
+		replaceInnerBlocks( parentId, next );
+		selectBlock( next[ Math.min( index, next.length - 1 ) ].clientId );
+	}
+
+	return (
+		<BlockControls group="block">
+			<ToolbarDropdownMenu
+				icon={ null }
+				text={ __( 'Stages', 'customer-journey-stepper' ) }
+				label={ __( 'Stages', 'customer-journey-stepper' ) }
+			>
+				{ ( { onClose } ) => (
+					<MenuGroup
+						label={ sprintf(
+							/* translators: 1: current count, 2: maximum count. */
+							__(
+								'%1$d of %2$d stages',
+								'customer-journey-stepper'
+							),
+							stages.length,
+							MAX_STAGES
+						) }
+					>
+						<MenuItem
+							disabled={ ! canAdd }
+							onClick={ () => {
+								onClose();
+								addStage();
+							} }
+						>
+							{ __( 'Add stage', 'customer-journey-stepper' ) }
+						</MenuItem>
+						{ activeStage && (
+							<>
+								<MenuItem
+									disabled={ ! canAdd }
+									onClick={ () => {
+										onClose();
+										addStage( true );
+									} }
+								>
+									{ sprintf(
+										/* translators: %s: stage number. */
+										__(
+											'Duplicate stage %s',
+											'customer-journey-stepper'
+										),
+										stepNumber
+									) }
+								</MenuItem>
+								<MenuItem
+									isDestructive
+									disabled={ ! canRemove }
+									onClick={ () => {
+										onClose();
+										removeStage();
+									} }
+								>
+									{ sprintf(
+										/* translators: %s: stage number. */
+										__(
+											'Remove stage %s',
+											'customer-journey-stepper'
+										),
+										stepNumber
+									) }
+								</MenuItem>
+							</>
+						) }
+					</MenuGroup>
+				) }
+			</ToolbarDropdownMenu>
+		</BlockControls>
+	);
+}

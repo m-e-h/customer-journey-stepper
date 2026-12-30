@@ -42,20 +42,33 @@ test( 'editors can reorder, add, duplicate and remove within bounds', async ( {
 } ) => {
 	const root = await insertStepper( page );
 	const stages = root.locator( '.meh-stepper__stage' );
-	const add = root.getByRole( 'button', { name: 'Add stage', exact: true } );
-	const duplicate = root.getByRole( 'button', { name: /^Duplicate stage/ } );
-	const remove = root.getByRole( 'button', { name: /^Remove stage/ } );
-	await add.press( 'Enter' );
+	const toggle = page.getByRole( 'button', { name: 'Stages', exact: true } );
+	const menu = page.getByRole( 'menu', { name: 'Stages' } );
+	const add = menu.getByRole( 'menuitem', { name: 'Add stage' } );
+	const duplicate = menu.getByRole( 'menuitem', {
+		name: /^Duplicate stage/,
+	} );
+	const remove = menu.getByRole( 'menuitem', { name: /^Remove stage/ } );
+
+	// The parent and individual stages share one keyboard-accessible toolbar menu.
+	await root.locator( '.meh-stepper__heading' ).click();
+	await toggle.press( 'ArrowDown' );
+	await expect( menu ).toContainText( '4 of 6 stages' );
+	await expect( add ).toBeFocused();
+	await page.keyboard.press( 'Enter' );
 	await expect( stages ).toHaveCount( 5 );
 	await expect( stages.last() ).toContainText(
 		'Stage 05 needs label, description, image'
 	);
 	await root.getByRole( 'button', { name: 'Preview stage 02' } ).click();
+	await toggle.click();
 	await expect( duplicate ).toHaveText( 'Duplicate stage 02' );
 	await duplicate.click();
 	await expect( stages ).toHaveCount( 6 );
+	await toggle.click();
 	await expect( add ).toBeDisabled();
 	await expect( duplicate ).toBeDisabled();
+	await page.keyboard.press( 'Escape' );
 	await expect( stages.nth( 2 ) ).toContainText( 'Evaluate in real time' );
 
 	await page.evaluate( () => {
@@ -82,9 +95,11 @@ test( 'editors can reorder, add, duplicate and remove within bounds', async ( {
 		'Capture and enrich signals'
 	);
 	for ( let i = 5; i >= 3; i-- ) {
+		await toggle.click();
 		await remove.click();
 		await expect( stages ).toHaveCount( i );
 	}
+	await toggle.click();
 	await expect( remove ).toBeDisabled();
 } );
 
@@ -109,8 +124,9 @@ test( 'locked patterns keep ownership of structure and playback', async ( {
 		);
 	} );
 	await expect( root.locator( '.meh-stepper__stage' ) ).toHaveCount( 4 );
+	await root.locator( '.meh-stepper__label' ).first().click();
 	await expect(
-		root.getByRole( 'button', { name: 'Add stage', exact: true } )
+		page.getByRole( 'button', { name: 'Stages', exact: true } )
 	).toHaveCount( 0 );
 	await expect(
 		root.locator( '.meh-stepper__label' ).first()

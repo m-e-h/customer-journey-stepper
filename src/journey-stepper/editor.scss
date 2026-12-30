@@ -77,7 +77,6 @@
 	}
 }
 
-.meh-stepper-editor__actions,
 .meh-stepper-editor__media-actions {
 	border-radius: 4px;
 	background: #fff;
@@ -100,7 +99,6 @@
 		gap: 0;
 	}
 
-	.meh-stepper-editor__list,
 	.meh-stepper-editor__stages {
 		display: contents;
 	}
@@ -111,9 +109,5 @@
 
 	.meh-stepper-editor__stages .is-upcoming {
 		order: 1;
-	}
-
-	.meh-stepper-editor__actions {
-		order: 2;
 	}
 }

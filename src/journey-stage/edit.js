@@ -33,8 +33,13 @@ export default function Edit( {
 		isDecorative = false,
 	} = attributes;
 
-	const { activeIndex, setActiveIndex, stageClientIds, stageHeadingTag } =
-		useContext( StepperEditorContext );
+	const {
+		activeIndex,
+		setActiveIndex,
+		stageClientIds,
+		stageHeadingTag,
+		stageMenu,
+	} = useContext( StepperEditorContext );
 	const { selectBlock } = useDispatch( blockEditorStore );
 
 	const foundIndex = stageClientIds.indexOf( clientId );
@@ -98,6 +103,7 @@ export default function Edit( {
 
 	return (
 		<>
+			{ isSelected && stageMenu }
 			<BlockControls group="other">
 				<MediaReplaceFlow
 					mediaId={ mediaId }
