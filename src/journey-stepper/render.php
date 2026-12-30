@@ -1,0 +1,288 @@
+<?php
+/**
+ * Server-side rendering for the Customer Journey Stepper block.
+ *
+ * Coordinates markup for the parent `meh/journey-stepper` block and all child
+ * `meh/journey-stage` inner blocks so front-end HTML stays deterministic,
+ * accessible, and free of static-save deprecation risk.
+ *
+ * @package CustomerJourneyStepper
+ *
+ * @var array    $attributes Block attributes.
+ * @var string   $content    Inner block content (unused; rendered dynamically).
+ * @var WP_Block $block      Block instance containing parsed inner blocks.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$stages = array();
+
+if ( isset( $block ) && $block instanceof WP_Block && ! empty( $block->inner_blocks ) ) {
+	foreach ( $block->inner_blocks as $inner_block ) {
+		if ( 'meh/journey-stage' !== $inner_block->name ) {
+			continue;
+		}
+
+		$stages[] = is_array( $inner_block->attributes ) ? $inner_block->attributes : array();
+
+		if ( count( $stages ) >= 6 ) {
+			break;
+		}
+	}
+}
+
+if ( empty( $stages ) ) {
+	return;
+}
+
+$stage_count = count( $stages );
+$instance_id = wp_unique_id( 'meh-stepper-' );
+
+$heading_level = isset( $attributes['headingLevel'] ) ? (int) $attributes['headingLevel'] : 2;
+if ( ! in_array( $heading_level, array( 2, 3, 4 ), true ) ) {
+	$heading_level = 2;
+}
+$stage_heading_level = min( 6, $heading_level + 1 );
+$heading_tag         = 'h' . $heading_level;
+$stage_heading_tag   = 'h' . $stage_heading_level;
+
+$heading = isset( $attributes['heading'] ) ? (string) $attributes['heading'] : '';
+$intro   = isset( $attributes['intro'] ) ? (string) $attributes['intro'] : '';
+
+$autoplay          = ! empty( $attributes['autoplay'] );
+$autoplay_interval = isset( $attributes['autoplayInterval'] ) ? (int) $attributes['autoplayInterval'] : 5000;
+$autoplay_interval = max( 2000, min( 15000, $autoplay_interval ) );
+
+$status_labels = array(
+	'complete' => __( 'Completed step', 'customer-journey-stepper' ),
+	'active'   => __( 'Current step', 'customer-journey-stepper' ),
+	'upcoming' => __( 'Upcoming step', 'customer-journey-stepper' ),
+);
+
+// Seed localized status strings and derived state closures for Interactivity API SSR.
+if ( function_exists( 'wp_interactivity_state' ) ) {
+	wp_interactivity_state(
+		'meh/journey-stepper',
+		array(
+			'statusLabels' => $status_labels,
+			'isActive'     => static function () {
+				$context = wp_interactivity_get_context();
+				return isset( $context['index'], $context['activeIndex'] )
+					&& (int) $context['index'] === (int) $context['activeIndex'];
+			},
+			'isComplete'   => static function () {
+				$context = wp_interactivity_get_context();
+				return isset( $context['index'], $context['activeIndex'] )
+					&& (int) $context['index'] < (int) $context['activeIndex'];
+			},
+			'isUpcoming'   => static function () {
+				$context = wp_interactivity_get_context();
+				return isset( $context['index'], $context['activeIndex'] )
+					&& (int) $context['index'] > (int) $context['activeIndex'];
+			},
+			'statusText'   => static function () {
+				$context = wp_interactivity_get_context();
+				$state   = wp_interactivity_state();
+				$labels  = isset( $state['statusLabels'] ) && is_array( $state['statusLabels'] )
+					? $state['statusLabels']
+					: array();
+				$index   = isset( $context['index'] ) ? (int) $context['index'] : 0;
+				$active  = isset( $context['activeIndex'] ) ? (int) $context['activeIndex'] : 0;
+
+				if ( $index < $active ) {
+					return isset( $labels['complete'] ) ? $labels['complete'] : '';
+				}
+
+				if ( $index === $active ) {
+					return isset( $labels['active'] ) ? $labels['active'] : '';
+				}
+
+				return isset( $labels['upcoming'] ) ? $labels['upcoming'] : '';
+			},
+		)
+	);
+}
+
+$root_context = array(
+	'activeIndex'      => 0,
+	'total'            => $stage_count,
+	'autoplay'         => $autoplay,
+	'autoplayInterval' => $autoplay_interval,
+	'isPaused'         => false,
+	'stoppedByUser'    => false,
+	'reducedMotion'    => false,
+);
+
+$wrapper_attributes = get_block_wrapper_attributes(
+	array(
+		'data-wp-interactive'      => 'meh/journey-stepper',
+		'data-wp-init'             => 'callbacks.init',
+		'data-wp-watch---autoplay' => 'callbacks.manageAutoplay',
+		'data-wp-on--mouseenter'   => 'actions.pause',
+		'data-wp-on--mouseleave'   => 'actions.resume',
+		'data-wp-on--focusin'      => 'actions.pause',
+		'data-wp-on--focusout'     => 'actions.resume',
+	)
+);
+
+// Restrict inline RichText markup inside headings/buttons and descriptions.
+$allowed_heading_html = array(
+	'strong' => array(),
+	'em'     => array(),
+	'b'      => array(),
+	'i'      => array(),
+	'br'     => array(),
+	'code'   => array(),
+	'mark'   => array(),
+	's'      => array(),
+	'sub'    => array(),
+	'sup'    => array(),
+);
+
+$allowed_copy_html = array_merge(
+	$allowed_heading_html,
+	array(
+		'a' => array(
+			'href'   => true,
+			'rel'    => true,
+			'target' => true,
+		),
+	)
+);
+
+$safe_heading = wp_kses( $heading, $allowed_heading_html );
+$safe_intro   = wp_kses( $intro, $allowed_copy_html );
+?>
+<section <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo wp_interactivity_data_wp_context( $root_context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+	<div class="meh-stepper__inner">
+		<?php if ( '' !== trim( $safe_heading ) || '' !== trim( $safe_intro ) ) : ?>
+			<header class="meh-stepper__header">
+				<?php if ( '' !== trim( $safe_heading ) ) : ?>
+					<<?php echo esc_attr( $heading_tag ); ?> class="meh-stepper__heading">
+						<?php echo wp_kses( $safe_heading, $allowed_heading_html ); ?>
+					</<?php echo esc_attr( $heading_tag ); ?>>
+				<?php endif; ?>
+
+				<?php if ( '' !== trim( $safe_intro ) ) : ?>
+					<p class="meh-stepper__intro">
+						<?php echo wp_kses( $safe_intro, $allowed_copy_html ); ?>
+					</p>
+				<?php endif; ?>
+			</header>
+		<?php endif; ?>
+
+		<div class="meh-stepper__grid" style="--meh-stage-count: <?php echo esc_attr( (string) $stage_count ); ?>;">
+			<?php foreach ( $stages as $index => $stage ) : ?>
+				<?php
+				$is_active   = ( 0 === $index );
+				$stage_class = $is_active ? 'meh-stepper__stage is-active' : 'meh-stepper__stage is-upcoming';
+				$media_class = $is_active ? 'meh-stepper__media is-active' : 'meh-stepper__media';
+				$trigger_id  = $instance_id . '-trigger-' . $index;
+				$panel_id    = $instance_id . '-panel-' . $index;
+				$step_number = sprintf( '%02d', $index + 1 );
+
+				$raw_label       = isset( $stage['label'] ) ? (string) $stage['label'] : '';
+				$raw_description = isset( $stage['description'] ) ? (string) $stage['description'] : '';
+				$safe_label      = wp_kses( $raw_label, $allowed_heading_html );
+				$safe_desc       = wp_kses( $raw_description, $allowed_copy_html );
+
+				if ( '' === trim( $safe_label ) ) {
+					$safe_label = sprintf(
+						/* translators: %s: two-digit stage number such as 01 */
+						esc_html__( 'Stage %s', 'customer-journey-stepper' ),
+						$step_number
+					);
+				}
+
+				$media_id  = isset( $stage['mediaId'] ) ? absint( $stage['mediaId'] ) : 0;
+				$media_alt = isset( $stage['mediaAlt'] ) ? trim( wp_strip_all_tags( (string) $stage['mediaAlt'] ) ) : '';
+
+				$img_attrs = array(
+					'decoding' => 'async',
+				);
+
+				if ( $is_active ) {
+					$img_attrs['loading']       = 'eager';
+					$img_attrs['fetchpriority'] = 'high';
+				} else {
+					$img_attrs['loading'] = 'lazy';
+				}
+
+				if ( '' !== $media_alt ) {
+					$img_attrs['alt'] = $media_alt;
+				}
+
+				$image_html    = $media_id > 0 ? wp_get_attachment_image( $media_id, 'large', false, $img_attrs ) : '';
+				$stage_context = wp_interactivity_data_wp_context( array( 'index' => $index ) );
+				$status_text   = $is_active ? $status_labels['active'] : $status_labels['upcoming'];
+				?>
+				<div
+					class="<?php echo esc_attr( $stage_class ); ?>"
+					<?php echo $stage_context; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					data-wp-class--is-active="state.isActive"
+					data-wp-class--is-complete="state.isComplete"
+					data-wp-class--is-upcoming="state.isUpcoming"
+				>
+					<<?php echo esc_attr( $stage_heading_tag ); ?> class="meh-stepper__stage-heading">
+						<button
+							type="button"
+							class="meh-stepper__trigger"
+							id="<?php echo esc_attr( $trigger_id ); ?>"
+							aria-expanded="<?php echo $is_active ? 'true' : 'false'; ?>"
+							aria-controls="<?php echo esc_attr( $panel_id ); ?>"
+							data-wp-bind--aria-expanded="state.isActive"
+							data-wp-on--click="actions.selectStage"
+							data-wp-on--keydown="actions.handleKeydown"
+						>
+							<span class="meh-stepper__number" aria-hidden="true"><?php echo esc_html( $step_number ); ?></span>
+							<span class="meh-stepper__label"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span>
+							<span class="screen-reader-text" data-wp-text="state.statusText"><?php echo esc_html( $status_text ); ?></span>
+						</button>
+					</<?php echo esc_attr( $stage_heading_tag ); ?>>
+
+					<div
+						class="meh-stepper__description"
+						data-wp-bind--hidden="!state.isActive"
+						<?php echo $is_active ? '' : 'hidden'; ?>
+					>
+						<?php if ( '' !== trim( $safe_desc ) ) : ?>
+							<p><?php echo wp_kses( $safe_desc, $allowed_copy_html ); ?></p>
+						<?php endif; ?>
+					</div>
+				</div>
+
+				<div
+					class="<?php echo esc_attr( $media_class ); ?>"
+					id="<?php echo esc_attr( $panel_id ); ?>"
+					role="region"
+					aria-labelledby="<?php echo esc_attr( $trigger_id ); ?>"
+					<?php echo $stage_context; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					data-wp-class--is-active="state.isActive"
+				>
+					<?php if ( '' !== $image_html ) : ?>
+						<?php echo $image_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php else : ?>
+						<div class="meh-stepper__media-placeholder" aria-hidden="true">
+							<span class="meh-stepper__media-placeholder-badge">
+								<?php
+								echo esc_html(
+									sprintf(
+										/* translators: %s: two-digit stage number such as 01 */
+										__( 'Stage %s', 'customer-journey-stepper' ),
+										$step_number
+									)
+								);
+								?>
+							</span>
+							<p class="meh-stepper__media-placeholder-text">
+								<?php echo esc_html( wp_strip_all_tags( $safe_label ) ); ?>
+							</p>
+						</div>
+					<?php endif; ?>
+				</div>
+			<?php endforeach; ?>
+		</div>
+	</div>
+</section>

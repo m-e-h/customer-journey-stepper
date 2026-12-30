@@ -1,0 +1,62 @@
+/**
+ * Customer Journey Stepper — Editor-Only Styles.
+ */
+
+.meh-stepper-editor__notice {
+	margin: 0 0 1.5rem;
+}
+
+.meh-stepper-editor__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--meh-gap-grid);
+	align-items: start;
+
+	@media (min-width: 60rem) {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	}
+}
+
+.meh-stepper-editor__stages {
+	display: flex;
+	flex-direction: column;
+
+	.meh-stepper__stage {
+		margin-block: 0;
+	}
+}
+
+.meh-stepper-editor__trigger {
+	cursor: default;
+}
+
+.meh-stepper-editor__number-btn {
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--meh-accent);
+		outline-offset: 3px;
+	}
+}
+
+.meh-stepper-editor__media-column {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+
+	.meh-stepper__media {
+		margin-block: 0;
+		display: block;
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		pointer-events: auto;
+	}
+}
+
+.meh-stepper-editor__media-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}

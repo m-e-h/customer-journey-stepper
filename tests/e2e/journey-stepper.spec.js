@@ -1,0 +1,164 @@
+const { test, expect } = require( '@playwright/test' );
+
+const DEMO_PATH = process.env.STEPPER_DEMO_PATH || '/journey-stepper-demo/';
+
+test.describe( 'Customer Journey Stepper', () => {
+	test( 'click and keyboard navigation update ARIA, classes, focus, and synced media', async ( {
+		page,
+	} ) => {
+		await page.goto( DEMO_PATH );
+
+		const stepper = page.locator( '.wp-block-meh-journey-stepper' ).first();
+		const stages = stepper.locator( '.meh-stepper__stage' );
+		const triggers = stepper.locator( '.meh-stepper__trigger' );
+		const descriptions = stepper.locator( '.meh-stepper__description' );
+		const mediaPanels = stepper.locator( '.meh-stepper__media' );
+
+		await expect( stages ).toHaveCount( 4 );
+
+		// Initial SSR + hydrated state: stage 0 active, stages 1..3 upcoming.
+		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-upcoming\b/ );
+		await expect( triggers.nth( 0 ) ).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+		await expect( triggers.nth( 1 ) ).toHaveAttribute(
+			'aria-expanded',
+			'false'
+		);
+		await expect( descriptions.nth( 0 ) ).toBeVisible();
+		await expect( descriptions.nth( 1 ) ).toBeHidden();
+		await expect( mediaPanels.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+
+		// Click stage 3 (index 2): stages 0 & 1 complete, stage 2 active, stage 3 upcoming.
+		await triggers.nth( 2 ).click();
+		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-complete\b/ );
+		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-complete\b/ );
+		await expect( stages.nth( 2 ) ).toHaveClass( /\bis-active\b/ );
+		await expect( stages.nth( 3 ) ).toHaveClass( /\bis-upcoming\b/ );
+		await expect( triggers.nth( 2 ) ).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+		await expect( descriptions.nth( 2 ) ).toBeVisible();
+		await expect( descriptions.nth( 0 ) ).toBeHidden();
+		await expect( mediaPanels.nth( 2 ) ).toHaveClass( /\bis-active\b/ );
+
+		// ArrowDown moves to index 3 and transfers focus.
+		await triggers.nth( 2 ).press( 'ArrowDown' );
+		await expect( triggers.nth( 3 ) ).toBeFocused();
+		await expect( stages.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
+		await expect( mediaPanels.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
+
+		// ArrowDown from last stage wraps cyclically to index 0.
+		await triggers.nth( 3 ).press( 'ArrowDown' );
+		await expect( triggers.nth( 0 ) ).toBeFocused();
+		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+
+		// ArrowUp from first stage wraps cyclically to last stage (index 3).
+		await triggers.nth( 0 ).press( 'ArrowUp' );
+		await expect( triggers.nth( 3 ) ).toBeFocused();
+		await expect( stages.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
+
+		// Home jumps to stage 0; End jumps to stage 3.
+		await triggers.nth( 3 ).press( 'Home' );
+		await expect( triggers.nth( 0 ) ).toBeFocused();
+		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+
+		await triggers.nth( 0 ).press( 'End' );
+		await expect( triggers.nth( 3 ) ).toBeFocused();
+		await expect( stages.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
+	} );
+
+	test( 'autoplay advances, pauses on hover and focus, and stops permanently after user interaction', async ( {
+		page,
+	} ) => {
+		await page.goto( DEMO_PATH );
+
+		// Second stepper on the demo page has autoplay enabled at 2000ms.
+		const autoplayStepper = page
+			.locator( '.wp-block-meh-journey-stepper' )
+			.nth( 1 );
+		const stages = autoplayStepper.locator( '.meh-stepper__stage' );
+		const triggers = autoplayStepper.locator( '.meh-stepper__trigger' );
+
+		await autoplayStepper.scrollIntoViewIfNeeded();
+		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+
+		// Wait for first automatic advance to stage 1.
+		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/, {
+			timeout: 5000,
+		} );
+
+		// Hover pauses autoplay beyond one full interval (2000ms).
+		await autoplayStepper.hover();
+		await page.waitForTimeout( 2400 );
+		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/ );
+
+		// Focus inside also keeps autoplay paused after mouse leaves.
+		await triggers.nth( 1 ).focus();
+		await page.mouse.move( 0, 0 );
+		await page.waitForTimeout( 2400 );
+		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/ );
+
+		// Blur out so autoplay resumes and advances to stage 2.
+		await page.locator( 'body' ).click( { position: { x: 5, y: 5 } } );
+		await expect( stages.nth( 2 ) ).toHaveClass( /\bis-active\b/, {
+			timeout: 5000,
+		} );
+
+		// Manual click permanently stops autoplay even after moving pointer and focus away.
+		await triggers.nth( 0 ).click();
+		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+		await page.locator( 'body' ).click( { position: { x: 5, y: 5 } } );
+		await page.waitForTimeout( 2600 );
+		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+	} );
+
+	test.describe( 'reduced motion', () => {
+		test.use( { reducedMotion: 'reduce' } );
+
+		test( 'prevents autoplay from advancing when prefers-reduced-motion is active', async ( {
+			page,
+		} ) => {
+			await page.goto( DEMO_PATH );
+
+			const autoplayStepper = page
+				.locator( '.wp-block-meh-journey-stepper' )
+				.nth( 1 );
+			const stages = autoplayStepper.locator( '.meh-stepper__stage' );
+
+			await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+			await page.waitForTimeout( 2800 );
+			await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+		} );
+	} );
+
+	test.describe( 'progressive enhancement without JavaScript', () => {
+		test.use( { javaScriptEnabled: false } );
+
+		test( 'renders every stage heading, description, and image visibly in order', async ( {
+			page,
+		} ) => {
+			await page.goto( DEMO_PATH );
+
+			const stepper = page
+				.locator( '.wp-block-meh-journey-stepper' )
+				.first();
+			const stages = stepper.locator( '.meh-stepper__stage' );
+			const descriptions = stepper.locator( '.meh-stepper__description' );
+			const images = stepper.locator( '.meh-stepper__media img' );
+
+			await expect( stages ).toHaveCount( 4 );
+			await expect( descriptions ).toHaveCount( 4 );
+			await expect( images ).toHaveCount( 4 );
+
+			for ( let i = 0; i < 4; i++ ) {
+				await expect( stages.nth( i ) ).toBeVisible();
+				await expect( descriptions.nth( i ) ).toBeVisible();
+				await expect( images.nth( i ) ).toBeVisible();
+			}
+		} );
+	} );
+} );

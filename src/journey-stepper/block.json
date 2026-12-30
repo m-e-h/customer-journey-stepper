@@ -1,0 +1,101 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "meh/journey-stepper",
+	"version": "0.1.0",
+	"title": "Customer Journey Stepper",
+	"category": "design",
+	"icon": "list-view",
+	"description": "An interactive multi-stage customer journey section with synced media and optional autoplay.",
+	"keywords": [ "journey", "stepper", "stages", "timeline", "steps", "tabs" ],
+	"textdomain": "customer-journey-stepper",
+	"allowedBlocks": [ "meh/journey-stage" ],
+	"attributes": {
+		"heading": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"headingLevel": {
+			"type": "number",
+			"default": 2
+		},
+		"intro": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"autoplay": {
+			"type": "boolean",
+			"default": false
+		},
+		"autoplayInterval": {
+			"type": "number",
+			"default": 5000
+		}
+	},
+	"styles": [
+		{
+			"name": "dark",
+			"label": "Dark",
+			"isDefault": true
+		},
+		{
+			"name": "light",
+			"label": "Light"
+		}
+	],
+	"supports": {
+		"align": [ "wide", "full" ],
+		"anchor": true,
+		"color": {
+			"background": true,
+			"text": true,
+			"gradients": false
+		},
+		"spacing": {
+			"padding": true,
+			"margin": [ "top", "bottom" ]
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		},
+		"listView": true,
+		"interactivity": true
+	},
+	"example": {
+		"attributes": {
+			"heading": "How teams move from signup to measurable outcomes",
+			"intro": "Guide customers through each milestone with clear context and visual proof."
+		},
+		"innerBlocks": [
+			{
+				"name": "meh/journey-stage",
+				"attributes": {
+					"label": "Connect your workspace",
+					"description": "Link existing accounts in minutes with guided permissions and instant validation."
+				}
+			},
+			{
+				"name": "meh/journey-stage",
+				"attributes": {
+					"label": "Configure key milestones",
+					"description": "Define the checkpoints that matter most to your onboarding and activation teams."
+				}
+			},
+			{
+				"name": "meh/journey-stage",
+				"attributes": {
+					"label": "Measure live progress",
+					"description": "Track completion rates across cohorts and spot friction before customers stall."
+				}
+			}
+		]
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css",
+	"viewScriptModule": "file:./view.js",
+	"render": "file:./render.php"
+}

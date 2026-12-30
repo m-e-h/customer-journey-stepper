@@ -1,0 +1,40 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "meh/journey-stage",
+	"version": "0.1.0",
+	"title": "Journey Stage",
+	"category": "design",
+	"icon": "marker",
+	"description": "A single numbered stage inside a Customer Journey Stepper block.",
+	"textdomain": "customer-journey-stepper",
+	"parent": [ "meh/journey-stepper" ],
+	"attributes": {
+		"label": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"description": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		},
+		"mediaId": {
+			"type": "number",
+			"default": 0,
+			"role": "content"
+		},
+		"mediaAlt": {
+			"type": "string",
+			"default": "",
+			"role": "content"
+		}
+	},
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"lock": false
+	},
+	"editorScript": "file:./index.js"
+}
