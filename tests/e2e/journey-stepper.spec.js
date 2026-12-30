@@ -2,6 +2,13 @@ const { test, expect } = require( '@playwright/test' );
 
 const DEMO_PATH = process.env.STEPPER_DEMO_PATH || '/journey-stepper-demo/';
 
+// Leave room above the section for the pointer to leave without scrolling away.
+async function showStepper( root ) {
+	await root.evaluate( ( el ) =>
+		window.scrollBy( 0, el.getBoundingClientRect().top - 24 )
+	);
+}
+
 test.describe( 'Customer Journey Stepper', () => {
 	test( 'click and keyboard navigation update ARIA, classes, focus, and synced media', async ( {
 		page,
@@ -116,43 +123,47 @@ test.describe( 'Customer Journey Stepper', () => {
 	} ) => {
 		await page.goto( DEMO_PATH );
 
-		// Second stepper on the demo page has autoplay enabled at 2000ms.
 		const autoplayStepper = page
 			.locator( '.wp-block-meh-journey-stepper' )
 			.nth( 1 );
 		const stages = autoplayStepper.locator( '.meh-stepper__stage' );
 		const triggers = autoplayStepper.locator( '.meh-stepper__trigger' );
 
-		await autoplayStepper.scrollIntoViewIfNeeded();
+		const { autoplayInterval } = JSON.parse(
+			await autoplayStepper.getAttribute( 'data-wp-context' )
+		);
+		test.setTimeout( autoplayInterval * 5 + 15000 );
+		await showStepper( autoplayStepper );
 		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 
 		// Wait for first automatic advance to stage 1.
 		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/, {
-			timeout: 5000,
+			timeout: autoplayInterval + 2000,
 		} );
 
-		// Hover pauses autoplay beyond one full interval (2000ms).
-		await autoplayStepper.hover();
-		await page.waitForTimeout( 2400 );
+		// Hover pauses autoplay beyond one full interval.
+		await triggers.nth( 1 ).hover();
+		await page.waitForTimeout( autoplayInterval + 400 );
 		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/ );
 
 		// Focus inside also keeps autoplay paused after mouse leaves.
 		await triggers.nth( 1 ).focus();
 		await page.mouse.move( 0, 0 );
-		await page.waitForTimeout( 2400 );
+		await page.waitForTimeout( autoplayInterval + 400 );
 		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/ );
 
 		// Blur out so autoplay resumes and advances to stage 2.
-		await page.locator( 'body' ).click( { position: { x: 5, y: 5 } } );
+		await triggers.nth( 1 ).blur();
 		await expect( stages.nth( 2 ) ).toHaveClass( /\bis-active\b/, {
-			timeout: 5000,
+			timeout: autoplayInterval + 2000,
 		} );
 
 		// Manual click permanently stops autoplay even after moving pointer and focus away.
 		await triggers.nth( 0 ).click();
 		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
-		await page.locator( 'body' ).click( { position: { x: 5, y: 5 } } );
-		await page.waitForTimeout( 2600 );
+		await triggers.nth( 0 ).blur();
+		await page.mouse.move( 0, 0 );
+		await page.waitForTimeout( autoplayInterval + 400 );
 		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 	} );
 
@@ -164,7 +175,8 @@ test.describe( 'Customer Journey Stepper', () => {
 		const { autoplayInterval } = JSON.parse(
 			await root.getAttribute( 'data-wp-context' )
 		);
-		await root.hover();
+		await showStepper( root );
+		await root.locator( '.meh-stepper__trigger' ).first().hover();
 		const trigger = root.locator( '.meh-stepper__trigger' ).first();
 		await trigger.focus();
 		await trigger.blur();
@@ -202,7 +214,7 @@ test.describe( 'Customer Journey Stepper', () => {
 		await expect( first ).toHaveAttribute( 'aria-expanded', 'true' );
 
 		await setHidden( true );
-		await root.scrollIntoViewIfNeeded();
+		await showStepper( root );
 		await page.waitForTimeout( autoplayInterval + 300 );
 		await expect( first ).toHaveAttribute( 'aria-expanded', 'true' );
 		await setHidden( false );
@@ -225,7 +237,7 @@ test.describe( 'Customer Journey Stepper', () => {
 			const stages = autoplayStepper.locator( '.meh-stepper__stage' );
 
 			await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
-			await autoplayStepper.scrollIntoViewIfNeeded();
+			await showStepper( autoplayStepper );
 			await expect(
 				autoplayStepper.locator( '.meh-stepper__progress' )
 			).toBeHidden();
@@ -293,9 +305,7 @@ test( 'autoplay progress stops when a stage is selected from the keyboard', asyn
 	const { total } = JSON.parse(
 		await root.getAttribute( 'data-wp-context' )
 	);
-	await root.evaluate( ( el ) =>
-		window.scrollBy( 0, el.getBoundingClientRect().top - 24 )
-	);
+	await showStepper( root );
 	const progress = root.locator( '.meh-stepper__progress' );
 	const isRunning = () =>
 		progress.evaluate( ( el ) => el.getAnimations().length );
