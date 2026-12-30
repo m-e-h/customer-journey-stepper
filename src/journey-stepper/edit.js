@@ -1,7 +1,6 @@
 import {
 	BlockControls,
 	HeadingLevelDropdown,
-	InnerBlocks,
 	InspectorControls,
 	MediaUpload,
 	MediaUploadCheck,
@@ -18,6 +17,7 @@ import {
 	RangeControl,
 	ToggleControl,
 } from '@wordpress/components';
+import { createBlock, cloneBlock } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useState } from '@wordpress/element';
@@ -88,14 +88,18 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 	} = attributes;
 
 	const [ activeIndex, setActiveIndex ] = useState( 0 );
-	const isContentOnly = useBlockEditingMode() === 'contentOnly';
-	const { updateBlockAttributes } = useDispatch( blockEditorStore );
+	const mode = useBlockEditingMode();
+	const { updateBlockAttributes, replaceInnerBlocks, selectBlock } =
+		useDispatch( blockEditorStore );
 
-	const { stages, selectedBlockClientId } = useSelect(
+	const { stages, selectedBlockClientId, parentLock } = useSelect(
 		( select ) => {
 			const editor = select( blockEditorStore );
 			return {
 				stages: editor.getBlocks( clientId ),
+				parentLock: editor.getTemplateLock(
+					editor.getBlockRootClientId( clientId )
+				),
 				selectedBlockClientId: editor.getSelectedBlockClientId(),
 			};
 		},
@@ -170,12 +174,49 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		{
 			allowedBlocks: ALLOWED_BLOCKS,
 			template: DEFAULT_TEMPLATE,
-			renderAppender:
-				stages.length < MAX_STAGES
-					? InnerBlocks.ButtonBlockAppender
-					: false,
+			// Keep Gutenberg's movers. Route count changes through bounded actions
+			// so paste, multi-delete and duplication cannot skip the limits.
+			templateLock: parentLock ? undefined : 'insert',
+			renderAppender: false,
 		}
 	);
+
+	const canManage = mode === 'default' && ! parentLock;
+	const canAdd = canManage && stages.length < MAX_STAGES;
+	const canRemove =
+		canManage &&
+		stages.length > MIN_STAGES &&
+		! activeStage?.attributes.lock?.remove;
+
+	function addStage( duplicate = false ) {
+		if ( ! canAdd ) {
+			return;
+		}
+		const stage = duplicate
+			? cloneBlock( activeStage )
+			: createBlock( 'meh/journey-stage' );
+		const next = [ ...stages ];
+		next.splice(
+			duplicate ? safeActiveIndex + 1 : stages.length,
+			0,
+			stage
+		);
+		replaceInnerBlocks( clientId, next );
+		selectBlock( stage.clientId );
+	}
+
+	function removeStage() {
+		if ( ! canRemove ) {
+			return;
+		}
+		const next = stages.filter(
+			( item ) => item.clientId !== activeStage.clientId
+		);
+		replaceInnerBlocks( clientId, next );
+		selectBlock(
+			next[ Math.min( safeActiveIndex, next.length - 1 ) ].clientId
+		);
+	}
 
 	const activeMediaUrl =
 		activeMedia?.media_details?.sizes?.large?.source_url ||
@@ -215,7 +256,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				/>
 			</BlockControls>
 
-			{ ! isContentOnly && (
+			{ mode === 'default' && (
 				<InspectorControls>
 					<PanelBody
 						title={ __(
@@ -277,7 +318,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							{ sprintf(
 								/* translators: %d: minimum number of journey stages */
 								__(
-									'Customer Journey Stepper works best with at least %d stages. Add more stages below.',
+									'Customer Journey Stepper requires at least %d stages. Add more stages below.',
 									'customer-journey-stepper'
 								),
 								MIN_STAGES
@@ -346,7 +387,69 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 
 					<div className="meh-stepper-editor__grid">
 						<StepperEditorContext.Provider value={ contextValue }>
-							<div { ...innerBlocksProps } />
+							<div>
+								<div { ...innerBlocksProps } />
+								{ canManage && (
+									<div className="meh-stepper-editor__actions">
+										<Button
+											variant="primary"
+											disabled={ ! canAdd }
+											onClick={ () => addStage() }
+										>
+											{ __(
+												'Add stage',
+												'customer-journey-stepper'
+											) }
+										</Button>
+										<span aria-live="polite">
+											{ sprintf(
+												/* translators: 1: current count, 2: maximum count. */
+												__(
+													'%1$d of %2$d stages',
+													'customer-journey-stepper'
+												),
+												stages.length,
+												MAX_STAGES
+											) }
+										</span>
+										{ activeStage && (
+											<>
+												<Button
+													variant="secondary"
+													disabled={ ! canAdd }
+													onClick={ () =>
+														addStage( true )
+													}
+												>
+													{ sprintf(
+														/* translators: %s: stage number. */
+														__(
+															'Duplicate stage %s',
+															'customer-journey-stepper'
+														),
+														activeStepNumber
+													) }
+												</Button>
+												<Button
+													variant="tertiary"
+													isDestructive
+													disabled={ ! canRemove }
+													onClick={ removeStage }
+												>
+													{ sprintf(
+														/* translators: %s: stage number. */
+														__(
+															'Remove stage %s',
+															'customer-journey-stepper'
+														),
+														activeStepNumber
+													) }
+												</Button>
+											</>
+										) }
+									</div>
+								) }
+							</div>
 						</StepperEditorContext.Provider>
 
 						<div className="meh-stepper-editor__media-column">

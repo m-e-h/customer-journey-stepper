@@ -72,7 +72,13 @@
 	}
 }
 
+.meh-stepper-editor__actions,
 .meh-stepper-editor__media-actions {
+	border-radius: 4px;
+	background: #fff;
+	color: #1e1e1e;
+	font: 13px/1.4 system-ui, sans-serif;
+	padding: 0.5rem;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;

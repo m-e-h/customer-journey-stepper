@@ -1,0 +1,106 @@
+const { test, expect } = require( '@playwright/test' );
+
+// Use a separate local editor session. No credentials belong in the repository.
+test.use( { storageState: process.env.WP_STORAGE_STATE } );
+test.skip(
+	! process.env.WP_STORAGE_STATE,
+	'Set WP_STORAGE_STATE for editor tests.'
+);
+
+async function insertStepper( page ) {
+	await page.goto( '/wp-admin/post-new.php' );
+	await page.waitForFunction(
+		() =>
+			window.wp?.data?.select( 'core/editor' )?.getCurrentPostId() &&
+			window.wp.blocks?.getBlockType( 'meh/journey-stepper' )
+	);
+	await page.evaluate( () => {
+		const { blocks, data } = window.wp;
+		data.dispatch( 'core/block-editor' ).insertBlock(
+			blocks.createBlock( 'meh/journey-stepper' )
+		);
+	} );
+	const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+	const root = canvas.locator( '.meh-stepper-editor' );
+	await expect( root.locator( '.meh-stepper__stage' ) ).toHaveCount( 4 );
+	await page.keyboard.press( 'Escape' );
+	await page.keyboard.press( 'Escape' );
+	return root;
+}
+
+test( 'editors can reorder, add, duplicate and remove within bounds', async ( {
+	page,
+} ) => {
+	const root = await insertStepper( page );
+	const stages = root.locator( '.meh-stepper__stage' );
+	const add = root.getByRole( 'button', { name: 'Add stage', exact: true } );
+	const duplicate = root.getByRole( 'button', { name: /^Duplicate stage/ } );
+	const remove = root.getByRole( 'button', { name: /^Remove stage/ } );
+	await add.press( 'Enter' );
+	await expect( stages ).toHaveCount( 5 );
+	await root.getByRole( 'button', { name: 'Preview stage 02' } ).click();
+	await expect( duplicate ).toHaveText( 'Duplicate stage 02' );
+	await duplicate.click();
+	await expect( stages ).toHaveCount( 6 );
+	await expect( add ).toBeDisabled();
+	await expect( duplicate ).toBeDisabled();
+	await expect( stages.nth( 2 ) ).toContainText( 'Evaluate in real time' );
+
+	await page.evaluate( () => {
+		const { data, blocks } = window.wp;
+		const editor = data.dispatch( 'core/block-editor' );
+		const parent = data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.find( ( block ) => block.name === 'meh/journey-stepper' );
+		const first = parent.innerBlocks[ 0 ].clientId;
+		editor.duplicateBlocks( [ first ] );
+		editor.insertBlocks(
+			[ blocks.createBlock( 'meh/journey-stage' ) ],
+			1,
+			parent.clientId
+		);
+		editor.removeBlocks(
+			parent.innerBlocks.slice( 0, 4 ).map( ( child ) => child.clientId )
+		);
+		editor.moveBlocksDown( [ first ], parent.clientId );
+	} );
+	await expect( stages ).toHaveCount( 6 );
+	await expect( stages.nth( 1 ) ).toContainText(
+		'Capture and enrich signals'
+	);
+	for ( let i = 5; i >= 3; i-- ) {
+		await remove.click();
+		await expect( stages ).toHaveCount( i );
+	}
+	await expect( remove ).toBeDisabled();
+} );
+
+test( 'locked patterns keep ownership of structure and playback', async ( {
+	page,
+} ) => {
+	const root = await insertStepper( page );
+	await page.evaluate( () => {
+		const { blocks, data } = window.wp;
+		const parent = data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.find( ( block ) => block.name === 'meh/journey-stepper' );
+		const group = blocks.createBlock(
+			'core/group',
+			{ templateLock: 'contentOnly' },
+			[ blocks.cloneBlock( parent ) ]
+		);
+		data.dispatch( 'core/block-editor' ).replaceBlocks(
+			[ parent.clientId ],
+			[ group ]
+		);
+	} );
+	await expect( root.locator( '.meh-stepper__stage' ) ).toHaveCount( 4 );
+	await expect(
+		root.getByRole( 'button', { name: 'Add stage', exact: true } )
+	).toHaveCount( 0 );
+	await expect(
+		root.locator( '.meh-stepper__label' ).first()
+	).toBeEditable();
+} );
