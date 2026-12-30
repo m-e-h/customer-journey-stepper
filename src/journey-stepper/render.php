@@ -37,8 +37,12 @@ if ( empty( $stages ) ) {
 	return;
 }
 
-$stage_count = count( $stages );
-$instance_id = wp_unique_id( 'meh-stepper-' );
+$stage_count       = count( $stages );
+$instance_id       = wp_unique_id( 'meh-stepper-' );
+$instance_number   = function_exists( 'meh_journey_stepper_next_instance_number' )
+	? meh_journey_stepper_next_instance_number()
+	: 1;
+$is_first_instance = ( 1 === $instance_number );
 
 $heading_level = isset( $attributes['headingLevel'] ) ? (int) $attributes['headingLevel'] : 2;
 if ( ! in_array( $heading_level, array( 2, 3, 4 ), true ) ) {
@@ -55,10 +59,11 @@ $autoplay          = ! empty( $attributes['autoplay'] );
 $autoplay_interval = isset( $attributes['autoplayInterval'] ) ? (int) $attributes['autoplayInterval'] : 5000;
 $autoplay_interval = max( 2000, min( 15000, $autoplay_interval ) );
 
+// Leading comma provides a natural screen-reader pause after the stage label.
 $status_labels = array(
-	'complete' => __( 'Completed step', 'customer-journey-stepper' ),
-	'active'   => __( 'Current step', 'customer-journey-stepper' ),
-	'upcoming' => __( 'Upcoming step', 'customer-journey-stepper' ),
+	'complete' => __( ', Completed step', 'customer-journey-stepper' ),
+	'active'   => __( ', Current step', 'customer-journey-stepper' ),
+	'upcoming' => __( ', Upcoming step', 'customer-journey-stepper' ),
 );
 
 // Seed localized status strings and derived state closures for Interactivity API SSR.
@@ -180,7 +185,9 @@ $safe_intro   = wp_kses( $intro, $allowed_copy_html );
 				$stage_class = $is_active ? 'meh-stepper__stage is-active' : 'meh-stepper__stage is-upcoming';
 				$media_class = $is_active ? 'meh-stepper__media is-active' : 'meh-stepper__media';
 				$trigger_id  = $instance_id . '-trigger-' . $index;
+				$desc_id     = $instance_id . '-desc-' . $index;
 				$panel_id    = $instance_id . '-panel-' . $index;
+				$controls    = $desc_id . ' ' . $panel_id;
 				$step_number = sprintf( '%02d', $index + 1 );
 
 				$raw_label       = isset( $stage['label'] ) ? (string) $stage['label'] : '';
@@ -204,8 +211,11 @@ $safe_intro   = wp_kses( $intro, $allowed_copy_html );
 				);
 
 				if ( $is_active ) {
-					$img_attrs['loading']       = 'eager';
-					$img_attrs['fetchpriority'] = 'high';
+					$img_attrs['loading'] = 'eager';
+
+					if ( $is_first_instance ) {
+						$img_attrs['fetchpriority'] = 'high';
+					}
 				} else {
 					$img_attrs['loading'] = 'lazy';
 				}
@@ -231,19 +241,24 @@ $safe_intro   = wp_kses( $intro, $allowed_copy_html );
 							class="meh-stepper__trigger"
 							id="<?php echo esc_attr( $trigger_id ); ?>"
 							aria-expanded="<?php echo $is_active ? 'true' : 'false'; ?>"
-							aria-controls="<?php echo esc_attr( $panel_id ); ?>"
+							aria-controls="<?php echo esc_attr( $controls ); ?>"
 							data-wp-bind--aria-expanded="state.isActive"
 							data-wp-on--click="actions.selectStage"
 							data-wp-on--keydown="actions.handleKeydown"
 						>
-							<span class="meh-stepper__number" aria-hidden="true"><?php echo esc_html( $step_number ); ?></span>
-							<span class="meh-stepper__label"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span>
-							<span class="screen-reader-text" data-wp-text="state.statusText"><?php echo esc_html( $status_text ); ?></span>
+							<span class="meh-stepper__number" aria-hidden="true">
+								<span class="meh-stepper__number-digit"><?php echo esc_html( $step_number ); ?></span>
+								<svg class="meh-stepper__check" viewBox="0 0 16 16" width="14" height="14" focusable="false" aria-hidden="true">
+									<path d="M3.25 8.5 6.5 11.75 12.75 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+								</svg>
+							</span>
+							<span class="meh-stepper__label"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span><span class="screen-reader-text" data-wp-text="state.statusText"><?php echo esc_html( $status_text ); ?></span>
 						</button>
 					</<?php echo esc_attr( $stage_heading_tag ); ?>>
 
 					<div
 						class="meh-stepper__description"
+						id="<?php echo esc_attr( $desc_id ); ?>"
 						data-wp-bind--hidden="!state.isActive"
 						<?php echo $is_active ? '' : 'hidden'; ?>
 					>

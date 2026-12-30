@@ -20,6 +20,19 @@ final class RenderTest extends TestCase {
 	private $created_attachments = array();
 
 	/**
+	 * Resets per-request instance state before each test.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+
+		if ( function_exists( 'meh_journey_stepper_next_instance_number' ) ) {
+			meh_journey_stepper_next_instance_number( true );
+		}
+	}
+
+	/**
 	 * Cleans up any temporary WordPress attachments created during a test.
 	 *
 	 * @return void
@@ -175,9 +188,10 @@ final class RenderTest extends TestCase {
 		$first_ids  = $first_matches[1];
 		$second_ids = $second_matches[1];
 
-		$this->assertCount( 6, $first_ids );
-		$this->assertCount( 6, $second_ids );
+		$this->assertCount( 9, $first_ids );
+		$this->assertCount( 9, $second_ids );
 		$this->assertSame( array(), array_intersect( $first_ids, $second_ids ) );
+		$this->assertMatchesRegularExpression( '/aria-controls="meh-stepper-\d+-desc-0 meh-stepper-\d+-panel-0"/', $first_html );
 	}
 
 	/**
@@ -228,6 +242,42 @@ final class RenderTest extends TestCase {
 
 		$this->assertStringContainsString( 'loading="lazy"', $images[2] );
 		$this->assertStringNotContainsString( 'fetchpriority="high"', $images[2] );
+		$this->assertStringContainsString( ', Current step', $html );
+		$this->assertStringContainsString( ', Upcoming step', $html );
+	}
+
+	/**
+	 * Emits fetchpriority="high" only on the first rendered stepper per request
+	 * so multiple steppers on one page do not compete for LCP bandwidth.
+	 *
+	 * @return void
+	 */
+	public function test_only_first_stepper_sets_fetchpriority_high(): void {
+		$attachment_id = $this->create_test_image_attachment();
+		$stages        = array(
+			array(
+				'label'       => 'Stage 1',
+				'description' => 'Desc 1',
+				'mediaId'     => $attachment_id,
+			),
+			array(
+				'label'       => 'Stage 2',
+				'description' => 'Desc 2',
+				'mediaId'     => $attachment_id,
+			),
+		);
+
+		$first_html  = $this->render_stepper( array( 'heading' => 'First' ), $stages );
+		$second_html = $this->render_stepper( array( 'heading' => 'Second' ), $stages );
+
+		preg_match_all( '/<img\b[^>]*>/', $first_html, $first_imgs );
+		preg_match_all( '/<img\b[^>]*>/', $second_html, $second_imgs );
+
+		$this->assertStringContainsString( 'fetchpriority="high"', $first_imgs[0][0] );
+		$this->assertStringContainsString( 'loading="eager"', $first_imgs[0][0] );
+		$this->assertStringContainsString( 'loading="eager"', $second_imgs[0][0] );
+		$this->assertStringNotContainsString( 'fetchpriority="high"', $second_imgs[0][0] );
+		$this->assertStringContainsString( 'loading="lazy"', $second_imgs[0][1] );
 	}
 
 	/**
