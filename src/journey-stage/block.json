@@ -25,6 +25,11 @@
 			"default": 0,
 			"role": "content"
 		},
+		"isDecorative": {
+			"type": "boolean",
+			"default": false,
+			"role": "content"
+		},
 		"mediaAlt": {
 			"type": "string",
 			"default": "",

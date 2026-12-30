@@ -230,7 +230,9 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 					$img_attrs['loading'] = 'lazy';
 				}
 
-				if ( '' !== $media_alt ) {
+				if ( ! empty( $stage['isDecorative'] ) ) {
+					$img_attrs['alt'] = '';
+				} elseif ( '' !== $media_alt ) {
 					$img_attrs['alt'] = $media_alt;
 				}
 

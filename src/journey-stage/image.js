@@ -9,5 +9,5 @@ export function imageChange( previousId, nextId = 0 ) {
 		return {};
 	}
 
-	return { mediaId: nextId, mediaAlt: '' };
+	return { mediaId: nextId, mediaAlt: '', isDecorative: false };
 }

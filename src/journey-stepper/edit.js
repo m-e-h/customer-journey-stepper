@@ -173,7 +173,9 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		activeMedia?.media_details?.sizes?.large?.source_url ||
 		activeMedia?.source_url ||
 		'';
-	const resolvedAlt = activeMediaAlt || activeMedia?.alt_text || '';
+	const resolvedAlt = activeStage?.attributes.isDecorative
+		? ''
+		: activeMediaAlt.trim() || activeMedia?.alt_text || '';
 	const activeStepNumber = String( safeActiveIndex + 1 ).padStart( 2, '0' );
 
 	const handleSelectActiveMedia = ( media ) => {

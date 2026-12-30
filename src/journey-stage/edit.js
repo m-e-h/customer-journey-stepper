@@ -6,7 +6,11 @@ import {
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import { PanelBody, TextareaControl } from '@wordpress/components';
+import {
+	PanelBody,
+	TextareaControl,
+	ToggleControl,
+} from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useContext } from '@wordpress/element';
@@ -21,7 +25,13 @@ export default function Edit( {
 	clientId,
 	isSelected,
 } ) {
-	const { label, description, mediaId = 0, mediaAlt = '' } = attributes;
+	const {
+		label,
+		description,
+		mediaId = 0,
+		mediaAlt = '',
+		isDecorative = false,
+	} = attributes;
 
 	const { activeIndex, setActiveIndex, stageClientIds, stageHeadingTag } =
 		useContext( StepperEditorContext );
@@ -94,33 +104,50 @@ export default function Edit( {
 				<PanelBody
 					title={ __( 'Stage image', 'customer-journey-stepper' ) }
 				>
-					<TextareaControl
+					<ToggleControl
 						label={ __(
-							'Alternative text override',
+							'Mark image as decorative',
 							'customer-journey-stepper'
 						) }
-						help={
-							defaultAlt
-								? sprintf(
-										/* translators: %s: default Media Library alt text */
-										__(
-											'Leave blank to use the Media Library alt text: “%s”.',
-											'customer-journey-stepper'
-										),
-										defaultAlt
-									)
-								: __(
-										'Describe the purpose of the stage image. Leave empty if decorative.',
-										'customer-journey-stepper'
-									)
-						}
-						value={ mediaAlt }
-						placeholder={ defaultAlt }
+						help={ __(
+							'Hide this image from screen readers when the text already explains it.',
+							'customer-journey-stepper'
+						) }
+						checked={ isDecorative }
 						onChange={ ( value ) =>
-							setAttributes( { mediaAlt: value } )
+							setAttributes( { isDecorative: value } )
 						}
 						__nextHasNoMarginBottom
 					/>
+					{ ! isDecorative && (
+						<TextareaControl
+							label={ __(
+								'Alternative text override',
+								'customer-journey-stepper'
+							) }
+							help={
+								defaultAlt
+									? sprintf(
+											/* translators: %s: default Media Library alt text */
+											__(
+												'Leave blank to use the Media Library alt text: “%s”.',
+												'customer-journey-stepper'
+											),
+											defaultAlt
+										)
+									: __(
+											'Describe what this image adds to the stage.',
+											'customer-journey-stepper'
+										)
+							}
+							value={ mediaAlt }
+							placeholder={ defaultAlt }
+							onChange={ ( value ) =>
+								setAttributes( { mediaAlt: value } )
+							}
+							__nextHasNoMarginBottom
+						/>
+					) }
 				</PanelBody>
 			</InspectorControls>
 

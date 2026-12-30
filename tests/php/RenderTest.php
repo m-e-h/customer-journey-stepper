@@ -248,6 +248,19 @@ final class RenderTest extends TestCase {
 		$this->assertStringContainsString( ', Upcoming step', $html );
 	}
 
+	/** A decorative stage deliberately suppresses both possible sources of alt text. */
+	public function test_decorative_image_has_empty_alt(): void {
+		$stage = array(
+			'mediaId'      => $this->create_test_image_attachment( 'Library description' ),
+			'mediaAlt'     => 'Previous override',
+			'isDecorative' => true,
+		);
+		$html  = $this->render_stepper( array(), array( $stage ) );
+		$this->assertStringContainsString( 'alt=""', $html );
+		$this->assertStringNotContainsString( 'Library description', $html );
+		$this->assertStringNotContainsString( 'Previous override', $html );
+	}
+
 	/**
 	 * Emits fetchpriority="high" only on the first rendered stepper per request
 	 * so multiple steppers on one page do not compete for LCP bandwidth.
