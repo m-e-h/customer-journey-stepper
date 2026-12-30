@@ -182,3 +182,12 @@ if ( ! function_exists( 'wp_get_attachment_image' ) ) {
 		return '<img ' . implode( ' ', $parts ) . ' />';
 	}
 }
+
+if ( ! function_exists( 'add_action' ) ) {
+	/**
+	 * Allow the plugin entry point to declare hooks without booting WordPress.
+	 */
+	function add_action() {
+		return true;
+	}
+}

@@ -49,3 +49,4 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/stubs/class-wp-block.php';
 require_once __DIR__ . '/stubs/wp-functions.php';
+require_once $plugin_dir . '/customer-journey-stepper.php';
