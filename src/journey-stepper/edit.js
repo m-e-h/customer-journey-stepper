@@ -9,6 +9,7 @@ import {
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
+import { createBlock } from '@wordpress/blocks';
 import {
 	Notice,
 	PanelBody,
@@ -16,7 +17,7 @@ import {
 	Slot,
 	ToggleControl,
 } from '@wordpress/components';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -42,6 +43,7 @@ export default function Edit( {
 
 	const [ activeIndex, setActiveIndex ] = useState( 0 );
 	const mode = useBlockEditingMode();
+	const { replaceInnerBlocks, selectBlock } = useDispatch( blockEditorStore );
 
 	const { stages, selectedBlockClientId, parentLock } = useSelect(
 		( select ) => {
@@ -62,16 +64,16 @@ export default function Edit( {
 		[ stages ]
 	);
 
-	// Keep preview synced when selecting a stage on the canvas or in List View.
+	const selectedIndex = selectedBlockClientId
+		? stageClientIds.indexOf( selectedBlockClientId )
+		: -1;
+
+	// Remember the last selected stage when focus moves outside the stage list.
 	useEffect( () => {
-		if ( ! selectedBlockClientId ) {
-			return;
-		}
-		const selectedIndex = stageClientIds.indexOf( selectedBlockClientId );
 		if ( selectedIndex !== -1 && selectedIndex !== activeIndex ) {
 			setActiveIndex( selectedIndex );
 		}
-	}, [ selectedBlockClientId, stageClientIds, activeIndex ] );
+	}, [ selectedIndex, activeIndex ] );
 
 	// Clamp activeIndex if stages are removed.
 	useEffect( () => {
@@ -80,8 +82,11 @@ export default function Edit( {
 		}
 	}, [ stages.length, activeIndex ] );
 
+	// Derive the active stage synchronously when a stage is selected so the
+	// previous description closes in the exact same render the new one opens.
+	const rawActiveIndex = selectedIndex !== -1 ? selectedIndex : activeIndex;
 	const safeActiveIndex =
-		stages.length > 0 ? Math.min( activeIndex, stages.length - 1 ) : 0;
+		stages.length > 0 ? Math.min( rawActiveIndex, stages.length - 1 ) : 0;
 	const clampedHeadingLevel = [ 2, 3, 4 ].includes( headingLevel )
 		? headingLevel
 		: 2;
@@ -89,6 +94,16 @@ export default function Edit( {
 	const stageHeadingTag = `h${ Math.min( 6, clampedHeadingLevel + 1 ) }`;
 
 	const canManage = mode === 'default' && ! parentLock;
+	const canAddStage = canManage && stages.length < MAX_STAGES;
+
+	function appendStage() {
+		if ( ! canAddStage ) {
+			return;
+		}
+		const stage = createBlock( 'meh/journey-stage' );
+		replaceInnerBlocks( clientId, [ ...stages, stage ] );
+		selectBlock( stage.clientId );
+	}
 	const contextValue = useMemo(
 		() => ( {
 			activeIndex: safeActiveIndex,
@@ -129,7 +144,6 @@ export default function Edit( {
 			// Like core Tabs, anchor child toolbars to the whole block so
 			// they don't cover the preceding stage's preview button.
 			__experimentalCaptureToolbars: true,
-			templateLock: parentLock ? undefined : 'insert',
 			renderAppender: false,
 		}
 	);
@@ -190,22 +204,28 @@ export default function Edit( {
 						{ autoplay && (
 							<RangeControl
 								label={ __(
-									'Autoplay interval (ms)',
+									'Autoplay interval (seconds)',
 									'customer-journey-stepper'
 								) }
 								help={ __(
-									'Time between automatic stage transitions (2,000–15,000 ms).',
+									'Time between automatic stage transitions (2–15 seconds).',
 									'customer-journey-stepper'
 								) }
-								value={ autoplayInterval }
-								onChange={ ( value ) =>
+								value={
+									Math.round(
+										( autoplayInterval / 1000 ) * 10
+									) / 10
+								}
+								onChange={ ( seconds ) =>
 									setAttributes( {
-										autoplayInterval: value ?? 5000,
+										autoplayInterval: Math.round(
+											( seconds ?? 5 ) * 1000
+										),
 									} )
 								}
-								min={ 2000 }
-								max={ 15000 }
-								step={ 500 }
+								min={ 2 }
+								max={ 15 }
+								step={ 0.5 }
 								__nextHasNoMarginBottom
 								__next40pxDefaultSize
 							/>
@@ -293,9 +313,39 @@ export default function Edit( {
 					</header>
 
 					<div className="meh-stepper-editor__grid">
-						<StepperEditorContext.Provider value={ contextValue }>
-							<div { ...innerBlocksProps } />
-						</StepperEditorContext.Provider>
+						<div className="meh-stepper-editor__stages-column">
+							<StepperEditorContext.Provider
+								value={ contextValue }
+							>
+								<div { ...innerBlocksProps } />
+							</StepperEditorContext.Provider>
+
+							{ canAddStage && (
+								<button
+									type="button"
+									className="meh-stepper-editor__add-stage"
+									onClick={ appendStage }
+								>
+									<span
+										className="meh-stepper-editor__add-icon"
+										aria-hidden="true"
+									>
+										+
+									</span>
+									<span>
+										{ sprintf(
+											/* translators: 1: current stage count, 2: maximum stage count. */
+											__(
+												'Add stage (%1$d of %2$d)',
+												'customer-journey-stepper'
+											),
+											stages.length,
+											MAX_STAGES
+										) }
+									</span>
+								</button>
+							) }
+						</div>
 
 						<Slot
 							name={ contextValue.mediaSlot }

@@ -65,30 +65,54 @@ test( 'editors can reorder, add, duplicate and remove within bounds', async ( {
 	await expect( duplicate ).toHaveText( 'Duplicate stage 02' );
 	await duplicate.click();
 	await expect( stages ).toHaveCount( 6 );
+	await expect(
+		root.getByRole( 'button', { name: /^Add stage/ } )
+	).toHaveCount( 0 );
 	await toggle.click();
 	await expect( add ).toBeDisabled();
 	await expect( duplicate ).toBeDisabled();
 	await page.keyboard.press( 'Escape' );
 	await expect( stages.nth( 2 ) ).toContainText( 'Evaluate in real time' );
 
-	await page.evaluate( () => {
-		const { data, blocks } = window.wp;
-		const editor = data.dispatch( 'core/block-editor' );
-		const parent = data
-			.select( 'core/block-editor' )
+	// Verify the canvas Add stage button works once count is below max.
+	await toggle.click();
+	await remove.click();
+	await expect( stages ).toHaveCount( 5 );
+	const canvasAdd = root.getByRole( 'button', {
+		name: 'Add stage (5 of 6)',
+	} );
+	await expect( canvasAdd ).toBeVisible();
+	await canvasAdd.click();
+	await expect( stages ).toHaveCount( 6 );
+	await toggle.click();
+	await remove.click();
+	await expect( stages ).toHaveCount( 5 );
+	await toggle.click();
+	await add.click();
+	await expect( stages ).toHaveCount( 6 );
+
+	// Inner stages stay unlocked so List View drag-and-drop reordering works without lock icons.
+	const permissions = await page.evaluate( () => {
+		const { data } = window.wp;
+		const sel = data.select( 'core/block-editor' );
+		const parent = sel
 			.getBlocks()
 			.find( ( block ) => block.name === 'meh/journey-stepper' );
 		const first = parent.innerBlocks[ 0 ].clientId;
-		editor.duplicateBlocks( [ first ] );
-		editor.insertBlocks(
-			[ blocks.createBlock( 'meh/journey-stage' ) ],
-			1,
+		data.dispatch( 'core/block-editor' ).moveBlocksDown(
+			[ first ],
 			parent.clientId
 		);
-		editor.removeBlocks(
-			parent.innerBlocks.slice( 0, 4 ).map( ( child ) => child.clientId )
-		);
-		editor.moveBlocksDown( [ first ], parent.clientId );
+		return {
+			templateLock: sel.getTemplateLock( parent.clientId ),
+			canInsert: sel.canInsertBlocks( [ first ], parent.clientId ),
+			canMove: sel.canMoveBlocks( [ first ], parent.clientId ),
+		};
+	} );
+	expect( permissions ).toEqual( {
+		templateLock: false,
+		canInsert: true,
+		canMove: true,
 	} );
 	await expect( stages ).toHaveCount( 6 );
 	await expect( stages.nth( 1 ) ).toContainText(
@@ -127,6 +151,9 @@ test( 'locked patterns keep ownership of structure and playback', async ( {
 	await root.locator( '.meh-stepper__label' ).first().click();
 	await expect(
 		page.getByRole( 'button', { name: 'Stages', exact: true } )
+	).toHaveCount( 0 );
+	await expect(
+		root.getByRole( 'button', { name: /^Add stage/ } )
 	).toHaveCount( 0 );
 	await expect(
 		root.getByRole( 'button', { name: 'Media Library' } )
@@ -184,8 +211,7 @@ test( 'the media picker, toolbar and image settings follow the selected stage', 
 	const picker = root.getByRole( 'button', { name: 'Media Library' } );
 	const preview = root.locator( '.meh-stepper__media img' );
 	const replace = page.getByRole( 'button', {
-		name: 'Replace',
-		exact: true,
+		name: /^Replace( image)?$/,
 	} );
 	const alt = page.getByRole( 'textbox', {
 		name: 'Alternative text override',

@@ -250,7 +250,7 @@ export default function Edit( {
 					</div>
 				</StageHeadingTag>
 
-				{ ( isActive || isSelected ) && (
+				{ isActive && (
 					<div className="meh-stepper__description">
 						<RichText
 							tagName="p"

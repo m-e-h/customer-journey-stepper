@@ -14,8 +14,8 @@ import { __, sprintf } from '@wordpress/i18n';
 export const MIN_STAGES = 3;
 export const MAX_STAGES = 6;
 
-// Gutenberg's movers still operate on the inner blocks. Only count changes
-// go through this menu, so native paste and multi-delete can't skip the limits.
+// Keep stage count controls accessible from the block toolbar while leaving
+// inner blocks unlocked so Gutenberg's List View drag-and-drop works normally.
 export default function StageMenu( { parentId, stages, index } ) {
 	const { replaceInnerBlocks, selectBlock } = useDispatch( blockEditorStore );
 	const activeStage = stages[ index ];
@@ -51,7 +51,20 @@ export default function StageMenu( { parentId, stages, index } ) {
 	return (
 		<BlockControls group="block">
 			<ToolbarDropdownMenu
-				icon={ null }
+				icon={
+					<svg
+						viewBox="0 0 24 24"
+						width="20"
+						height="20"
+						aria-hidden="true"
+						focusable="false"
+					>
+						<path
+							d="M4 6.5h2v2H4v-2Zm4 0h12v2H8v-2Zm-4 4.5h2v2H4v-2Zm4 0h12v2H8v-2Zm-4 4.5h2v2H4v-2Zm4 0h12v2H8v-2Z"
+							fill="currentColor"
+						/>
+					</svg>
+				}
 				text={ __( 'Stages', 'customer-journey-stepper' ) }
 				label={ __( 'Stages', 'customer-journey-stepper' ) }
 			>

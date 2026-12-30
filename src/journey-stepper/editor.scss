@@ -22,6 +22,12 @@
 	align-items: start;
 }
 
+.meh-stepper-editor__stages-column {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
 .meh-stepper-editor__stages {
 	display: flex;
 	flex-direction: column;
@@ -49,6 +55,62 @@
 			border-inline-start-color: var(--meh-accent);
 		}
 	}
+
+	.meh-stepper__description {
+		animation: meh-stepper-editor-fade 0.16s ease;
+	}
+}
+
+@keyframes meh-stepper-editor-fade {
+
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+.meh-stepper-editor__add-stage {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.65rem;
+	align-self: flex-start;
+	margin-block-start: 0.75rem;
+	padding: 0.45rem 0.9rem 0.45rem 0.55rem;
+	border: 1px dashed var(--meh-badge-border);
+	border-radius: 9999px;
+	background: transparent;
+	color: var(--meh-muted);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: border-color 0.2s ease, color 0.2s ease;
+
+	&:hover {
+		border-color: var(--meh-accent);
+		color: var(--meh-fg);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--meh-accent);
+		outline-offset: 3px;
+	}
+}
+
+.meh-stepper-editor__add-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.4rem;
+	height: 1.4rem;
+	border-radius: 9999px;
+	border: 1px solid currentcolor;
+	font-size: 1rem;
+	line-height: 1;
 }
 
 .meh-stepper-editor__trigger {
@@ -68,17 +130,19 @@
 	position: relative;
 	width: 100%;
 	min-width: 0;
+	aspect-ratio: 4 / 3;
 	align-self: start;
-
-	/* Preserve the preview space while WordPress fetches the attachment. */
-	&:has(> .components-spinner) {
-		aspect-ratio: 4 / 3;
-	}
 
 	> .components-spinner {
 		position: absolute;
 		inset: 0;
 		margin: auto;
+	}
+
+	> .components-placeholder {
+		min-height: 100%;
+		margin: 0;
+		border-radius: var(--meh-radius);
 	}
 
 	.meh-stepper__media {
@@ -104,8 +168,12 @@
 		gap: 0;
 	}
 
+	.meh-stepper-editor__stages-column,
 	.meh-stepper-editor__stages {
 		display: contents;
+	}
+
+	.meh-stepper-editor__stages {
 
 		.meh-stepper__stage {
 			padding-block: 0.75rem;
@@ -132,6 +200,17 @@
 
 	.meh-stepper-editor__stages .is-upcoming {
 		order: 1;
+	}
+
+	.meh-stepper-editor__add-stage {
+		order: 2;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.meh-stepper-editor__stages .meh-stepper__description {
+		animation: none;
 	}
 }
 
