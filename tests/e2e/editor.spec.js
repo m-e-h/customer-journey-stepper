@@ -116,3 +116,25 @@ test( 'locked patterns keep ownership of structure and playback', async ( {
 		root.locator( '.meh-stepper__label' ).first()
 	).toBeEditable();
 } );
+
+test( 'a narrow editor keeps the image beside the selected copy', async ( {
+	page,
+} ) => {
+	const root = await insertStepper( page );
+	await root.evaluate( ( element ) => {
+		element.style.setProperty( 'max-width', '500px', 'important' );
+	} );
+	await root
+		.getByRole( 'button', { name: 'Preview stage 02' } )
+		.press( 'Enter' );
+	const media = root.locator( '.meh-stepper-editor__media-column' );
+	await expect( media ).toContainText( 'Stage 02 visual' );
+	const position = ( item ) =>
+		item.evaluate( ( el ) => el.getBoundingClientRect().top );
+	expect( await position( media ) ).toBeGreaterThan(
+		await position( root.locator( '.meh-stepper__description' ) )
+	);
+	expect( await position( media ) ).toBeLessThan(
+		await position( root.locator( '.meh-stepper__stage' ).nth( 2 ) )
+	);
+} );

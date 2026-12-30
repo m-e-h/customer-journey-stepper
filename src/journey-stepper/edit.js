@@ -341,7 +341,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 
 					<div className="meh-stepper-editor__grid">
 						<StepperEditorContext.Provider value={ contextValue }>
-							<div>
+							<div className="meh-stepper-editor__list">
 								<div { ...innerBlocksProps } />
 								{ canManage && (
 									<div className="meh-stepper-editor__actions">
