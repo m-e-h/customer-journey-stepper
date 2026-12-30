@@ -9,7 +9,6 @@
 		"build/",
 		"patterns/",
 		"assets/demo/",
-		"blueprint.json",
 		"LICENSE",
 		"README.md"
 	],
@@ -21,11 +20,13 @@
 		"lint:js": "wp-scripts lint-js",
 		"test:e2e": "playwright test",
 		"packages-update": "wp-scripts packages-update",
+		"demo:bundle": "npm run plugin-zip && node scripts/bundle.cjs",
 		"preplugin-zip": "npm run build",
 		"plugin-zip": "wp-scripts plugin-zip"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
-		"@wordpress/scripts": "^38.0.1"
+		"@wordpress/scripts": "^38.0.1",
+		"adm-zip": "^0.6.3"
 	}
 }
