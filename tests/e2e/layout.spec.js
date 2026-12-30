@@ -68,3 +68,35 @@ for ( const width of [ 390, 1280 ] ) {
 		);
 	} );
 }
+
+for ( const width of [ 390, 1024, 1350 ] ) {
+	test( `the first panel stays in place while webfonts load at ${ width }px`, async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width, height: 900 } );
+		let releaseFonts;
+		const fonts = new Promise( ( resolve ) => {
+			releaseFonts = resolve;
+		} );
+		await page.route( '**/*', async ( route ) => {
+			if ( route.request().resourceType() === 'font' ) {
+				await fonts;
+			}
+			await route.continue();
+		} );
+		await page.goto( DEMO_PATH, { waitUntil: 'domcontentloaded' } );
+		const grid = page.locator( '.meh-stepper__grid.is-ready' ).first();
+		const panel = grid.locator( '.meh-stepper__media.is-active' );
+		await expect( panel ).toBeVisible();
+		const offset = () =>
+			panel.evaluate(
+				( el ) =>
+					el.getBoundingClientRect().top -
+					el.parentElement.getBoundingClientRect().top
+			);
+		const initial = await offset();
+		releaseFonts();
+		await page.evaluate( () => document.fonts.ready );
+		expect( Math.abs( ( await offset() ) - initial ) ).toBeLessThan( 1 );
+	} );
+}

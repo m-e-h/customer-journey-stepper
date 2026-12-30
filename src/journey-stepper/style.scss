@@ -344,6 +344,15 @@
 			display: none;
 		}
 
+		/* Leave room for a short paragraph when a phone wraps the copy
+		 * onto an extra line after the theme font arrives. */
+		@container meh-stepper (width < 21rem) {
+
+			.meh-stepper__description p {
+				min-block-size: 4lh;
+			}
+		}
+
 		/* One fixed row of controls above a shared copy and image slot. */
 		@container meh-stepper (width < 52rem) {
 
@@ -407,6 +416,11 @@
 			column-gap: var(--meh-gap-grid);
 			align-items: start;
 
+			/* Keep a consistent line length across fallback and theme fonts. */
+			.meh-stepper__description p {
+				max-inline-size: 38ch;
+			}
+
 			.meh-stepper__stage {
 				grid-column: 1;
 				padding-block: 0.5rem;
@@ -443,6 +457,13 @@
 				&.is-ready .meh-stepper__media.is-active {
 					opacity: 0;
 				}
+			}
+		}
+
+		@container meh-stepper (52rem <= width < 64rem) {
+
+			.meh-stepper__description p {
+				max-inline-size: 30ch;
 			}
 		}
 	}
