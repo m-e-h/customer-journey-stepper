@@ -109,7 +109,7 @@
 }
 
 /* Base layout (no-JS and narrow viewports): interleaved vertical stack. */
-.meh-stepper__grid {
+:where(.meh-stepper__grid) {
 	display: flex;
 	flex-direction: column;
 	gap: 0;
@@ -301,23 +301,42 @@
 	line-height: 1.5;
 }
 
-/* Progressive enhancement: hide inactive details/media only with JS. */
+/* Without scripting, the server-rendered headings and content stay readable. */
+.meh-stepper__show-all,
+.meh-stepper__grid:not(.is-ready) .screen-reader-text {
+	display: none;
+}
+
+.meh-stepper__trigger:disabled {
+	cursor: default;
+	opacity: 1;
+}
+
 @media (scripting: enabled) {
 
-	/* Reserve each description’s intrinsic height, even when inactive. */
-	.meh-stepper__grid .meh-stepper__description[hidden] {
+	/* A native link expands everything if the module fails to initialize. */
+	.meh-stepper__grid:not(.is-ready, :target) .meh-stepper__show-all {
 		display: block;
-		visibility: hidden;
+		position: absolute;
+		inset-block-end: 100%;
+		color: inherit;
 	}
 
-	.meh-stepper__media:not(.is-active) {
-		display: none;
-	}
+	:where(.meh-stepper__grid.is-ready, .meh-stepper__grid:not(:target)) {
+		position: relative;
 
-	/* One fixed row of controls above a shared copy and image slot. */
-	@container meh-stepper (width < 52rem) {
+		/* Reserve each description’s intrinsic height, even when inactive. */
+		.meh-stepper__stage:not(.is-active) .meh-stepper__description {
+			visibility: hidden;
+		}
 
-		.meh-stepper__grid {
+		.meh-stepper__media:not(.is-active) {
+			display: none;
+		}
+
+		/* One fixed row of controls above a shared copy and image slot. */
+		@container meh-stepper (width < 52rem) {
+
 			display: grid;
 			grid-template-columns: repeat(var(--meh-stage-count), minmax(0, 1fr));
 
@@ -370,63 +389,61 @@
 				margin-block: 1rem 0;
 			}
 		}
-	}
 
-	@container meh-stepper (width >= 52rem) {
+		@container meh-stepper (width >= 52rem) {
 
-		.meh-stepper__grid {
 			display: grid;
 			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 			column-gap: var(--meh-gap-grid);
 			align-items: start;
-		}
 
-		.meh-stepper__stage {
-			grid-column: 1;
-			padding-block: 0.5rem;
-			align-self: stretch;
+			.meh-stepper__stage {
+				grid-column: 1;
+				padding-block: 0.5rem;
+				align-self: stretch;
 
-			/* Continuous vertical spine connecting each badge to the next. */
-			&::before {
-				content: "";
-				position: absolute;
-				inset-inline-start: calc(0.25rem + 1.175rem - 1px);
-				inset-block-start: 3.1rem;
-				inset-block-end: -0.75rem;
-				border-inline-start: 2px solid var(--meh-border);
+				/* Continuous vertical spine connecting each badge to the next. */
+				&::before {
+					content: "";
+					position: absolute;
+					inset-inline-start: calc(0.25rem + 1.175rem - 1px);
+					inset-block-start: 3.1rem;
+					inset-block-end: -0.75rem;
+					border-inline-start: 2px solid var(--meh-border);
+					pointer-events: none;
+				}
+
+				&:not(:has(~ .meh-stepper__stage))::before {
+					display: none;
+				}
+			}
+
+			.meh-stepper__media {
+				grid-column: 2;
+				grid-row: 1 / calc(var(--meh-stage-count, 4) + 1);
+				align-self: center;
+				margin-block: 0;
+				display: block;
+				opacity: 0;
+				visibility: hidden;
 				pointer-events: none;
+				transition:
+					opacity 0.3s ease,
+					visibility 0s linear 0.3s;
 			}
 
-			&:not(:has(~ .meh-stepper__stage))::before {
-				display: none;
+			.meh-stepper__media:not(.is-active) {
+				display: block;
 			}
-		}
 
-		.meh-stepper__media {
-			grid-column: 2;
-			grid-row: 1 / calc(var(--meh-stage-count, 4) + 1);
-			align-self: center;
-			margin-block: 0;
-			display: block;
-			opacity: 0;
-			visibility: hidden;
-			pointer-events: none;
-			transition:
-				opacity 0.3s ease,
-				visibility 0s linear 0.3s;
-		}
-
-		.meh-stepper__media:not(.is-active) {
-			display: block;
-		}
-
-		.meh-stepper__media.is-active {
-			opacity: 1;
-			visibility: visible;
-			pointer-events: auto;
-			transition:
-				opacity 0.3s ease,
-				visibility 0s linear 0s;
+			.meh-stepper__media.is-active {
+				opacity: 1;
+				visibility: visible;
+				pointer-events: auto;
+				transition:
+					opacity 0.3s ease,
+					visibility 0s linear 0s;
+			}
 		}
 	}
 }

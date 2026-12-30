@@ -111,6 +111,7 @@ if ( function_exists( 'wp_interactivity_state' ) ) {
 }
 
 $root_context = array(
+	'ready'            => false,
 	'activeIndex'      => 0,
 	'total'            => $stage_count,
 	'autoplay'         => $autoplay,
@@ -184,7 +185,10 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 			</header>
 		<?php endif; ?>
 
-		<div class="meh-stepper__grid" style="--meh-stage-count: <?php echo esc_attr( (string) $stage_count ); ?>;">
+		<div class="meh-stepper__grid" id="<?php echo esc_attr( $instance_id . '-all' ); ?>" data-wp-class--is-ready="context.ready" style="--meh-stage-count: <?php echo esc_attr( (string) $stage_count ); ?>;">
+			<a class="meh-stepper__show-all" href="#<?php echo esc_attr( $instance_id . '-all' ); ?>">
+				<?php echo esc_html__( 'Show all stages', 'customer-journey-stepper' ); ?>
+			</a>
 			<?php foreach ( $stages as $index => $stage ) : ?>
 				<?php
 				$is_active   = ( 0 === $index );
@@ -244,6 +248,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 					<<?php echo esc_attr( $stage_heading_tag ); ?> class="meh-stepper__stage-heading">
 						<button
 							type="button"
+							disabled data-wp-bind--disabled="!context.ready"
 							class="meh-stepper__trigger"
 							id="<?php echo esc_attr( $trigger_id ); ?>"
 							aria-expanded="<?php echo $is_active ? 'true' : 'false'; ?>"
@@ -265,8 +270,6 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 					<div
 						class="meh-stepper__description"
 						id="<?php echo esc_attr( $desc_id ); ?>"
-						data-wp-bind--hidden="!state.isActive"
-						<?php echo $is_active ? '' : 'hidden'; ?>
 					>
 						<span class="meh-stepper__compact-label" aria-hidden="true"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span>
 						<?php if ( '' !== trim( $safe_desc ) ) : ?>

@@ -115,6 +115,7 @@ const { state } = store( 'meh/journey-stepper', {
 
 	callbacks: {
 		init() {
+			getContext().ready = true;
 			if ( ! getContext().autoplay ) {
 				return;
 			}

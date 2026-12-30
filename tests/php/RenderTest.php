@@ -190,8 +190,8 @@ final class RenderTest extends TestCase {
 
 		$this->assertStringContainsString( 'aria-labelledby="' . $first_ids[0] . '"', $first_html );
 		$this->assertStringContainsString( 'aria-labelledby="' . $second_ids[0] . '"', $second_html );
-		$this->assertCount( 10, $first_ids );
-		$this->assertCount( 10, $second_ids );
+		$this->assertCount( 11, $first_ids );
+		$this->assertCount( 11, $second_ids );
 		$this->assertSame( array(), array_intersect( $first_ids, $second_ids ) );
 		$this->assertMatchesRegularExpression( '/aria-controls="meh-stepper-\d+-desc-0 meh-stepper-\d+-panel-0"/', $first_html );
 	}
