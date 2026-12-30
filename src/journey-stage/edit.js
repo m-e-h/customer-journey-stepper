@@ -12,6 +12,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useContext } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
+import { imageChange } from './image';
 import { StepperEditorContext } from '../journey-stepper/context';
 
 export default function Edit( {
@@ -64,17 +65,12 @@ export default function Edit( {
 	} );
 
 	const handleSelectMedia = ( selectedMedia ) => {
-		setAttributes( {
-			mediaId: selectedMedia?.id || 0,
-		} );
+		if ( selectedMedia?.id ) {
+			setAttributes( imageChange( mediaId, selectedMedia.id ) );
+		}
 	};
 
-	const handleResetMedia = () => {
-		setAttributes( {
-			mediaId: 0,
-			mediaAlt: '',
-		} );
-	};
+	const handleResetMedia = () => setAttributes( imageChange( mediaId ) );
 
 	return (
 		<>

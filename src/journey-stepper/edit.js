@@ -23,6 +23,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
+import { imageChange } from '../journey-stage/image';
 import { StepperEditorContext } from './context';
 
 const ALLOWED_BLOCKS = [ 'meh/journey-stage' ];
@@ -179,19 +180,20 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		if ( ! activeStage || ! media?.id ) {
 			return;
 		}
-		updateBlockAttributes( activeStage.clientId, {
-			mediaId: media.id,
-		} );
+		updateBlockAttributes(
+			activeStage.clientId,
+			imageChange( activeMediaId, media.id )
+		);
 	};
 
 	const handleRemoveActiveMedia = () => {
 		if ( ! activeStage ) {
 			return;
 		}
-		updateBlockAttributes( activeStage.clientId, {
-			mediaId: 0,
-			mediaAlt: '',
-		} );
+		updateBlockAttributes(
+			activeStage.clientId,
+			imageChange( activeMediaId )
+		);
 	};
 
 	return (
