@@ -44,6 +44,13 @@ test.describe( 'Customer Journey Stepper', () => {
 		await expect( descriptions.nth( 0 ) ).toBeVisible();
 		await expect( descriptions.nth( 1 ) ).toBeHidden();
 		await expect( mediaPanels.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
+		// Region landmark uses only the stage label, not the button's status suffix.
+		await expect(
+			stepper.getByRole( 'region', {
+				name: 'Capture and enrich signals',
+				exact: true,
+			} )
+		).toBeVisible();
 
 		// Click stage 3's outer padding area (outside the heading text) to confirm
 		// the full .meh-stepper__stage row acts as the click target.
@@ -93,6 +100,19 @@ test.describe( 'Customer Journey Stepper', () => {
 		await triggers.nth( 0 ).press( 'End' );
 		await expect( triggers.nth( 3 ) ).toBeFocused();
 		await expect( stages.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
+
+		// RTL flips horizontal arrows so ArrowLeft moves forward and ArrowRight moves back.
+		await triggers.nth( 3 ).press( 'Home' );
+		await expect( triggers.nth( 0 ) ).toBeFocused();
+		await stepper.evaluate( ( el ) => {
+			el.dir = 'rtl';
+		} );
+		await triggers.nth( 0 ).press( 'ArrowLeft' );
+		await expect( triggers.nth( 1 ) ).toBeFocused();
+		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/ );
+		await triggers.nth( 1 ).press( 'ArrowRight' );
+		await expect( triggers.nth( 0 ) ).toBeFocused();
+		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 	} );
 
 	test( 'arrow navigation exposes current status at the instant of focus', async ( {
@@ -276,6 +296,9 @@ test.describe( 'Customer Journey Stepper', () => {
 				await expect( stages.nth( i ) ).toBeVisible();
 				await expect( descriptions.nth( i ) ).toBeVisible();
 				await expect( images.nth( i ) ).toBeVisible();
+				await expect(
+					stepper.locator( '.meh-stepper__trigger' ).nth( i )
+				).not.toHaveAttribute( 'aria-expanded', /.+/ );
 			}
 		} );
 	} );

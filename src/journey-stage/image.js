@@ -72,7 +72,7 @@ export default function StageImage( {
 					onReset={ () => changeImage( 0 ) }
 					name={
 						url
-							? __( 'Replace', 'customer-journey-stepper' )
+							? __( 'Replace image', 'customer-journey-stepper' )
 							: __( 'Add image', 'customer-journey-stepper' )
 					}
 				/>

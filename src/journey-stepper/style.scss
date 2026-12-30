@@ -199,7 +199,7 @@
 	font-weight: 700;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
-	color: var(--meh-upcoming);
+	color: var(--meh-fg);
 	background-color: transparent;
 	transition:
 		transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
@@ -221,56 +221,61 @@
 		transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Stage visual states: upcoming, complete, active. */
-.meh-stepper__stage.is-upcoming {
+/* Stage visual states only apply when interactive scripting is enabled so
+ * no-JS renders every stage equally at full foreground contrast. */
+@media (scripting: enabled) {
 
-	.meh-stepper__number {
-		transition:
-			transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-			border-color 0.22s ease,
-			color 0.22s ease;
+	.meh-stepper__stage.is-upcoming {
+
+		.meh-stepper__number {
+			color: var(--meh-upcoming);
+			transition:
+				transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+				border-color 0.22s ease,
+				color 0.22s ease;
+		}
+
+		.meh-stepper__label {
+			color: var(--meh-upcoming);
+		}
 	}
 
-	.meh-stepper__label {
-		color: var(--meh-upcoming);
-	}
-}
+	.meh-stepper__stage.is-complete {
 
-.meh-stepper__stage.is-complete {
+		.meh-stepper__connector {
+			background: var(--meh-accent);
+		}
 
-	.meh-stepper__connector {
-		background: var(--meh-accent);
-	}
+		.meh-stepper__number {
+			border-color: var(--meh-accent);
+			background-color: var(--meh-complete-bg);
+			color: var(--meh-complete-fg);
+		}
 
-	.meh-stepper__number {
-		border-color: var(--meh-accent);
-		background-color: var(--meh-complete-bg);
-		color: var(--meh-complete-fg);
-	}
+		.meh-stepper__number-digit {
+			display: none;
+		}
 
-	.meh-stepper__number-digit {
-		display: none;
-	}
+		.meh-stepper__check {
+			display: block;
+		}
 
-	.meh-stepper__check {
-		display: block;
-	}
-
-	.meh-stepper__label {
-		color: var(--meh-muted);
-	}
-}
-
-.meh-stepper__stage.is-active {
-
-	.meh-stepper__number {
-		border-color: var(--meh-accent);
-		background-color: var(--meh-accent);
-		color: var(--meh-accent-contrast);
+		.meh-stepper__label {
+			color: var(--meh-muted);
+		}
 	}
 
-	.meh-stepper__label {
-		color: var(--meh-accent);
+	.meh-stepper__stage.is-active {
+
+		.meh-stepper__number {
+			border-color: var(--meh-accent);
+			background-color: var(--meh-accent);
+			color: var(--meh-accent-contrast);
+		}
+
+		.meh-stepper__label {
+			color: var(--meh-accent);
+		}
 	}
 }
 
@@ -624,13 +629,6 @@
 		transition: none;
 	}
 
-	.meh-stepper__stage {
-
-		&::before {
-			border-inline-start: 2px solid CanvasText;
-		}
-	}
-
 	.meh-stepper__stage.is-active {
 
 		.meh-stepper__number {
@@ -646,10 +644,6 @@
 	}
 
 	.meh-stepper__stage.is-complete {
-
-		&::before {
-			border-inline-start: 3px solid Highlight;
-		}
 
 		.meh-stepper__number {
 			border: 2px solid Highlight;

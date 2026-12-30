@@ -145,6 +145,14 @@ const { state } = store( 'meh/journey-stepper', {
 			return context.index > context.activeIndex;
 		},
 
+		get ariaExpanded() {
+			const context = getContext();
+			if ( ! context.ready ) {
+				return null;
+			}
+			return context.index === context.activeIndex;
+		},
+
 		get statusText() {
 			const context = getContext();
 			const labels = state.statusLabels || {};
@@ -179,16 +187,25 @@ const { state } = store( 'meh/journey-stepper', {
 				return;
 			}
 
+			const { ref } = getElement();
+			const isRtl =
+				!! ref && window.getComputedStyle( ref ).direction === 'rtl';
+			const stepForward = ( index + 1 ) % total;
+			const stepBackward = ( index - 1 + total ) % total;
 			let nextIndex = null;
 
 			switch ( event.key ) {
 				case 'ArrowDown':
-				case 'ArrowRight':
-					nextIndex = ( index + 1 ) % total;
+					nextIndex = stepForward;
 					break;
 				case 'ArrowUp':
+					nextIndex = stepBackward;
+					break;
+				case 'ArrowRight':
+					nextIndex = isRtl ? stepBackward : stepForward;
+					break;
 				case 'ArrowLeft':
-					nextIndex = ( index - 1 + total ) % total;
+					nextIndex = isRtl ? stepForward : stepBackward;
 					break;
 				case 'Home':
 					nextIndex = 0;
@@ -204,7 +221,6 @@ const { state } = store( 'meh/journey-stepper', {
 			context.activeIndex = nextIndex;
 			context.stoppedByUser = true;
 
-			const { ref } = getElement();
 			const root = ref?.closest(
 				'[data-wp-interactive="meh/journey-stepper"]'
 			);

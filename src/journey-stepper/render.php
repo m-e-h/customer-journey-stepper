@@ -93,6 +93,14 @@ if ( function_exists( 'wp_interactivity_state' ) ) {
 				return isset( $context['index'], $context['activeIndex'] )
 					&& (int) $context['index'] > (int) $context['activeIndex'];
 			},
+			'ariaExpanded' => static function () {
+				$context = wp_interactivity_get_context();
+				if ( empty( $context['ready'] ) ) {
+					return null;
+				}
+				return isset( $context['index'], $context['activeIndex'] )
+					&& (int) $context['index'] === (int) $context['activeIndex'];
+			},
 			'statusText'   => static function () {
 				$context = wp_interactivity_get_context();
 				$state   = wp_interactivity_state();
@@ -204,6 +212,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 				$stage_class = $is_active ? 'meh-stepper__stage is-active' : 'meh-stepper__stage is-upcoming';
 				$media_class = $is_active ? 'meh-stepper__media is-active' : 'meh-stepper__media';
 				$trigger_id  = $instance_id . '-trigger-' . $index;
+				$label_id    = $instance_id . '-label-' . $index;
 				$desc_id     = $instance_id . '-desc-' . $index;
 				$panel_id    = $instance_id . '-panel-' . $index;
 				$controls    = $desc_id . ' ' . $panel_id;
@@ -262,9 +271,8 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 							disabled data-wp-bind--disabled="!context.ready"
 							class="meh-stepper__trigger"
 							id="<?php echo esc_attr( $trigger_id ); ?>"
-							aria-expanded="<?php echo $is_active ? 'true' : 'false'; ?>"
 							aria-controls="<?php echo esc_attr( $controls ); ?>"
-							data-wp-bind--aria-expanded="state.isActive"
+							data-wp-bind--aria-expanded="state.ariaExpanded"
 							data-wp-on--click="actions.selectStage"
 							data-wp-on--keydown="actions.handleKeydown"
 						>
@@ -274,7 +282,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 									<path d="M3.25 8.5 6.5 11.75 12.75 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 								</svg>
 							</span>
-							<span class="meh-stepper__label"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span><span class="screen-reader-text" data-wp-text="state.statusText"><?php echo esc_html( $status_text ); ?></span>
+							<span class="meh-stepper__label" id="<?php echo esc_attr( $label_id ); ?>"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span><span class="screen-reader-text" data-wp-text="state.statusText"><?php echo esc_html( $status_text ); ?></span>
 						</button>
 						<?php if ( $index < $stage_count - 1 ) : ?>
 							<span class="meh-stepper__connector" aria-hidden="true">
@@ -299,7 +307,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 					class="<?php echo esc_attr( $media_class ); ?>"
 					id="<?php echo esc_attr( $panel_id ); ?>"
 					role="region"
-					aria-labelledby="<?php echo esc_attr( $trigger_id ); ?>"
+					aria-labelledby="<?php echo esc_attr( $label_id ); ?>"
 					<?php echo $stage_context; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					data-wp-class--is-active="state.isActive"
 				>
