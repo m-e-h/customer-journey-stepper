@@ -95,30 +95,15 @@ const { state } = store( 'meh/journey-stepper', {
 			triggers?.[ nextIndex ]?.focus();
 		},
 
-		pause() {
-			const context = getContext();
-			context.isPaused = true;
+		updateHover( event ) {
+			getContext().isHovered = event.type === 'mouseenter';
 		},
 
-		resume( event ) {
+		updateFocus( event ) {
 			const { ref } = getElement();
-
-			if (
-				event?.relatedTarget &&
-				ref?.contains( event.relatedTarget )
-			) {
-				return;
+			if ( ! ref.contains( event.relatedTarget ) ) {
+				getContext().hasFocus = event.type === 'focusin';
 			}
-
-			if (
-				event?.type === 'mouseleave' &&
-				ref?.contains( ref.ownerDocument?.activeElement )
-			) {
-				return;
-			}
-
-			const context = getContext();
-			context.isPaused = false;
 		},
 	},
 
@@ -133,6 +118,9 @@ const { state } = store( 'meh/journey-stepper', {
 				'(prefers-reduced-motion: reduce)'
 			);
 			context.reducedMotion = mediaQuery.matches;
+			const { ref } = getElement();
+			context.isHovered = ref.matches( ':hover' );
+			context.hasFocus = ref.matches( ':focus-within' );
 
 			const handlePreferenceChange = withScope( ( event ) => {
 				context.reducedMotion = event.matches;
@@ -153,7 +141,8 @@ const { state } = store( 'meh/journey-stepper', {
 
 			if (
 				! context.autoplay ||
-				context.isPaused ||
+				context.isHovered ||
+				context.hasFocus ||
 				context.stoppedByUser ||
 				context.reducedMotion ||
 				context.total < 2

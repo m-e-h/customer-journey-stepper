@@ -132,6 +132,26 @@ test.describe( 'Customer Journey Stepper', () => {
 		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 	} );
 
+	test( 'focus leaving a hovered block does not restart autoplay', async ( {
+		page,
+	} ) => {
+		await page.goto( DEMO_PATH );
+		const root = page.locator( '.wp-block-meh-journey-stepper' ).nth( 1 );
+		const { autoplayInterval } = JSON.parse(
+			await root.getAttribute( 'data-wp-context' )
+		);
+		await root.hover();
+		const trigger = root.locator( '.meh-stepper__trigger' ).first();
+		await trigger.focus();
+		await trigger.blur();
+		await page.waitForTimeout( autoplayInterval + 400 );
+		await expect( trigger ).toHaveAttribute( 'aria-expanded', 'true' );
+		await page.mouse.move( 0, 0 );
+		await expect( trigger ).toHaveAttribute( 'aria-expanded', 'false', {
+			timeout: autoplayInterval + 2000,
+		} );
+	} );
+
 	test.describe( 'reduced motion', () => {
 		test.use( { reducedMotion: 'reduce' } );
 

@@ -115,7 +115,8 @@ $root_context = array(
 	'total'            => $stage_count,
 	'autoplay'         => $autoplay,
 	'autoplayInterval' => $autoplay_interval,
-	'isPaused'         => false,
+	'isHovered'        => false,
+	'hasFocus'         => false,
 	'stoppedByUser'    => false,
 	'reducedMotion'    => false,
 );
@@ -125,10 +126,10 @@ $wrapper_attributes = get_block_wrapper_attributes(
 		'data-wp-interactive'      => 'meh/journey-stepper',
 		'data-wp-init'             => 'callbacks.init',
 		'data-wp-watch---autoplay' => 'callbacks.manageAutoplay',
-		'data-wp-on--mouseenter'   => 'actions.pause',
-		'data-wp-on--mouseleave'   => 'actions.resume',
-		'data-wp-on--focusin'      => 'actions.pause',
-		'data-wp-on--focusout'     => 'actions.resume',
+		'data-wp-on--mouseenter'   => 'actions.updateHover',
+		'data-wp-on--mouseleave'   => 'actions.updateHover',
+		'data-wp-on--focusin'      => 'actions.updateFocus',
+		'data-wp-on--focusout'     => 'actions.updateFocus',
 	)
 );
 
