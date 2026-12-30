@@ -20,19 +20,6 @@ final class RenderTest extends TestCase {
 	private $created_attachments = array();
 
 	/**
-	 * Resets per-request instance state before each test.
-	 *
-	 * @return void
-	 */
-	protected function setUp(): void {
-		parent::setUp();
-
-		if ( function_exists( 'meh_journey_stepper_next_instance_number' ) ) {
-			meh_journey_stepper_next_instance_number( true );
-		}
-	}
-
-	/**
 	 * Cleans up any temporary WordPress attachments created during a test.
 	 *
 	 * @return void
@@ -236,12 +223,13 @@ final class RenderTest extends TestCase {
 
 		$this->assertCount( 3, $images );
 		$this->assertStringContainsString( 'loading="eager"', $images[0] );
-		$this->assertStringContainsString( 'fetchpriority="high"', $images[0] );
 		$this->assertStringContainsString( 'decoding="async"', $images[0] );
+		$this->assertStringContainsString( 'sizes="(min-width: 80rem) 44rem, (min-width: 56rem) 56vw, calc(100vw - 4rem)"', $images[0] );
 		$this->assertStringContainsString( 'alt="Custom stage one alt"', $images[0] );
 
 		$this->assertStringContainsString( 'loading="lazy"', $images[1] );
 		$this->assertStringContainsString( 'decoding="async"', $images[1] );
+		$this->assertStringContainsString( '(min-width: 56rem) 56vw', $images[1] );
 		$this->assertStringNotContainsString( 'fetchpriority="high"', $images[1] );
 
 		$this->assertStringContainsString( 'loading="lazy"', $images[2] );
@@ -264,12 +252,12 @@ final class RenderTest extends TestCase {
 	}
 
 	/**
-	 * Emits fetchpriority="high" only on the first rendered stepper per request
-	 * so multiple steppers on one page do not compete for LCP bandwidth.
+	 * Leaves `fetchpriority` unset at block render time so WordPress core's
+	 * content-level loading optimization coordinates LCP priority across the page.
 	 *
 	 * @return void
 	 */
-	public function test_only_first_stepper_sets_fetchpriority_high(): void {
+	public function test_defers_fetchpriority_to_wordpress_core_loading_optimization(): void {
 		$attachment_id = $this->create_test_image_attachment();
 		$stages        = array(
 			array(
@@ -290,9 +278,9 @@ final class RenderTest extends TestCase {
 		preg_match_all( '/<img\b[^>]*>/', $first_html, $first_imgs );
 		preg_match_all( '/<img\b[^>]*>/', $second_html, $second_imgs );
 
-		$this->assertStringContainsString( 'fetchpriority="high"', $first_imgs[0][0] );
 		$this->assertStringContainsString( 'loading="eager"', $first_imgs[0][0] );
 		$this->assertStringContainsString( 'loading="eager"', $second_imgs[0][0] );
+		$this->assertStringNotContainsString( 'fetchpriority="high"', $first_imgs[0][0] );
 		$this->assertStringNotContainsString( 'fetchpriority="high"', $second_imgs[0][0] );
 		$this->assertStringContainsString( 'loading="lazy"', $second_imgs[0][1] );
 	}

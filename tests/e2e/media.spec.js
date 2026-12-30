@@ -35,13 +35,27 @@ for ( const width of [ 390, 1280 ] ) {
 		);
 		for ( const [ index, source ] of sources.entries() ) {
 			expect( source.candidates.length ).toBeGreaterThan( 1 );
-			expect( source.sizes ).toBeTruthy();
+			expect( source.sizes ).toContain( '(min-width: 56rem) 56vw' );
 			expect( Number( source.width ) ).toBeGreaterThan( 0 );
 			expect( Number( source.height ) ).toBeGreaterThan( 0 );
 			expect( source.loading ).toBe( index === 0 ? 'eager' : 'lazy' );
 			expect(
 				source.candidates.some( ( url ) => requests.has( url ) )
 			).toBe( index === 0 );
+		}
+
+		// WordPress core's content-level loading optimization promotes the
+		// leading active image to fetchpriority="high" while leaving lazy
+		// inactive images untouched.
+		await expect( images.first() ).toHaveAttribute(
+			'fetchpriority',
+			'high'
+		);
+		for ( let i = 1; i < sources.length; i++ ) {
+			await expect( images.nth( i ) ).not.toHaveAttribute(
+				'fetchpriority',
+				'high'
+			);
 		}
 
 		await root.locator( '.meh-stepper__trigger' ).nth( 1 ).click();

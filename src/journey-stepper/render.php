@@ -37,12 +37,8 @@ if ( empty( $stages ) ) {
 	return;
 }
 
-$stage_count       = count( $stages );
-$instance_id       = wp_unique_id( 'meh-stepper-' );
-$instance_number   = function_exists( 'meh_journey_stepper_next_instance_number' )
-	? meh_journey_stepper_next_instance_number()
-	: 1;
-$is_first_instance = ( 1 === $instance_number );
+$stage_count = count( $stages );
+$instance_id = wp_unique_id( 'meh-stepper-' );
 
 $heading_level = isset( $attributes['headingLevel'] ) ? (int) $attributes['headingLevel'] : 2;
 if ( ! in_array( $heading_level, array( 2, 3, 4 ), true ) ) {
@@ -234,19 +230,14 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 				$media_id  = isset( $stage['mediaId'] ) ? absint( $stage['mediaId'] ) : 0;
 				$media_alt = isset( $stage['mediaAlt'] ) ? trim( wp_strip_all_tags( (string) $stage['mediaAlt'] ) ) : '';
 
+				// Leave `fetchpriority` unset so WordPress core's content-level loading
+				// optimization assigns `fetchpriority="high"` only when this image is
+				// actually the page's primary LCP candidate (not competing with a hero).
 				$img_attrs = array(
 					'decoding' => 'async',
+					'loading'  => $is_active ? 'eager' : 'lazy',
+					'sizes'    => '(min-width: 80rem) 44rem, (min-width: 56rem) 56vw, calc(100vw - 4rem)',
 				);
-
-				if ( $is_active ) {
-					$img_attrs['loading'] = 'eager';
-
-					if ( $is_first_instance ) {
-						$img_attrs['fetchpriority'] = 'high';
-					}
-				} else {
-					$img_attrs['loading'] = 'lazy';
-				}
 
 				if ( ! empty( $stage['isDecorative'] ) ) {
 					$img_attrs['alt'] = '';

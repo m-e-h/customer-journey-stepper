@@ -18,25 +18,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Tracks rendered stepper instances within a single PHP request so only the
- * first stepper applies `fetchpriority="high"` to its initial stage image.
- *
- * @param bool $reset Whether to reset the counter (for automated tests).
- * @return int 1-based instance count for the current request (0 when reset).
- */
-function meh_journey_stepper_next_instance_number( $reset = false ) {
-	static $instance_count = 0;
-
-	if ( $reset ) {
-		$instance_count = 0;
-		return 0;
-	}
-
-	++$instance_count;
-	return $instance_count;
-}
-
-/**
  * Registers the Customer Journey Stepper parent and child blocks.
  *
  * Uses the WordPress 6.8+ metadata collection API when the generated manifest
