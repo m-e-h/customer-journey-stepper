@@ -1,0 +1,28 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Customer Journey Stepper Demo",
+		"author": "MEH Codes",
+		"description": "Live demo of the Customer Journey Stepper Gutenberg block plugin featuring Dark and Light style variations with local Media Library visuals."
+	},
+	"landingPage": "/journey-stepper-demo/",
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "latest"
+	},
+	"steps": [
+		{
+			"step": "login",
+			"username": "admin",
+			"password": "password"
+		},
+		{
+			"step": "activatePlugin",
+			"pluginPath": "customer-journey-stepper/customer-journey-stepper.php"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require '/wordpress/wp-load.php'; require_once ABSPATH . 'wp-admin/includes/image.php'; require_once ABSPATH . 'wp-admin/includes/file.php'; global $wp_rewrite; $wp_rewrite->set_permalink_structure( '/%postname%/' ); $plugin_dir = WP_PLUGIN_DIR . '/customer-journey-stepper'; $demo_files = array( array( 'file' => 'stage-01-capture.webp', 'alt' => 'Diagram of a unified signal intake pipeline showing signup, enrichment, and live timeline metrics.' ), array( 'file' => 'stage-02-evaluate.webp', 'alt' => 'Readiness dashboard displaying an activation score of 84 alongside milestone pass indicators.' ), array( 'file' => 'stage-03-automate.webp', 'alt' => 'Automation workflow routing a qualified account trigger to checklists, owner alerts, and follow-ups.' ), array( 'file' => 'stage-04-measure.webp', 'alt' => 'Cohort retention chart highlighting 2.4-day time to value, +31% activation lift, and 94.2% retention.' ) ); $uploads = wp_upload_dir(); $media_ids = array(); foreach ( $demo_files as $item ) { $source = $plugin_dir . '/assets/demo/' . $item['file']; $target = trailingslashit( $uploads['path'] ) . $item['file']; if ( file_exists( $source ) ) { copy( $source, $target ); $attachment_id = wp_insert_attachment( array( 'post_mime_type' => 'image/webp', 'post_title' => pathinfo( $item['file'], PATHINFO_FILENAME ), 'post_status' => 'inherit' ), $target ); $metadata = wp_generate_attachment_metadata( $attachment_id, $target ); wp_update_attachment_metadata( $attachment_id, $metadata ); update_post_meta( $attachment_id, '_wp_attachment_image_alt', $item['alt'] ); $media_ids[] = (int) $attachment_id; } else { $media_ids[] = 0; } } $stages = array( array( 'label' => 'Capture and enrich signals', 'description' => 'Connect signup, billing, and product events in minutes so every team shares a single accurate timeline.', 'mediaId' => $media_ids[0], 'mediaAlt' => '' ), array( 'label' => 'Evaluate readiness in real time', 'description' => 'Score activation milestones automatically and spot accounts that need guidance before momentum drops.', 'mediaId' => $media_ids[1], 'mediaAlt' => '' ), array( 'label' => 'Automate tailored next steps', 'description' => 'Launch targeted checklists, owner alerts, and follow-ups the instant an account reaches a key checkpoint.', 'mediaId' => $media_ids[2], 'mediaAlt' => '' ), array( 'label' => 'Measure lasting retention', 'description' => 'Track conversion speed and expansion across cohorts to refine each stage with real customer evidence.', 'mediaId' => $media_ids[3], 'mediaAlt' => '' ) ); $inner = ''; foreach ( $stages as $stage ) { $inner .= '<!-- wp:meh/journey-stage ' . wp_json_encode( $stage ) . \" /-->\\n\"; } $dark_attrs = wp_json_encode( array( 'align' => 'full', 'heading' => 'Guide every customer from signup to lasting value', 'intro' => 'Explore each milestone to see how connected signals, live scoring, and automated guidance keep teams aligned.', 'className' => 'is-style-dark' ) ); $light_attrs = wp_json_encode( array( 'align' => 'full', 'heading' => 'See the workflow in motion', 'intro' => 'This light variation enables optional autoplay that pauses on hover or focus and stops permanently after interaction.', 'autoplay' => true, 'autoplayInterval' => 4500, 'className' => 'is-style-light' ) ); $content = \"<!-- wp:meh/journey-stepper {$dark_attrs} -->\\n{$inner}<!-- /wp:meh/journey-stepper -->\\n\\n<!-- wp:meh/journey-stepper {$light_attrs} -->\\n{$inner}<!-- /wp:meh/journey-stepper -->\"; wp_insert_post( array( 'post_title' => 'Customer Journey Stepper Demo', 'post_name' => 'journey-stepper-demo', 'post_content' => $content, 'post_status' => 'publish', 'post_type' => 'page' ) ); $wp_rewrite->flush_rules(); ?>"
+		}
+	]
+}
