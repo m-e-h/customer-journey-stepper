@@ -109,7 +109,7 @@ const { state } = store( 'meh/journey-stepper', {
 
 	callbacks: {
 		init() {
-			if ( typeof window === 'undefined' || ! window.matchMedia ) {
+			if ( ! getContext().autoplay ) {
 				return;
 			}
 
@@ -128,7 +128,32 @@ const { state } = store( 'meh/journey-stepper', {
 
 			mediaQuery.addEventListener( 'change', handlePreferenceChange );
 
+			const updateVisibility = withScope( () => {
+				context.pageHidden = document.hidden;
+			} );
+			updateVisibility();
+			document.addEventListener( 'visibilitychange', updateVisibility );
+
+			// Observe the actual controls, even on pages with a long intro.
+			let observer;
+			if ( window.IntersectionObserver ) {
+				observer = new window.IntersectionObserver(
+					withScope( ( entries ) => {
+						context.inView =
+							entries[ entries.length - 1 ].isIntersecting;
+					} )
+				);
+				observer.observe( ref.querySelector( '.meh-stepper__grid' ) );
+			} else {
+				context.inView = true;
+			}
+
 			return () => {
+				observer?.disconnect();
+				document.removeEventListener(
+					'visibilitychange',
+					updateVisibility
+				);
 				mediaQuery.removeEventListener(
 					'change',
 					handlePreferenceChange
@@ -141,6 +166,8 @@ const { state } = store( 'meh/journey-stepper', {
 
 			if (
 				! context.autoplay ||
+				! context.inView ||
+				context.pageHidden ||
 				context.isHovered ||
 				context.hasFocus ||
 				context.stoppedByUser ||

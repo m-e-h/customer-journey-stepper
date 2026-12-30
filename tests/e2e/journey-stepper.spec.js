@@ -152,6 +152,41 @@ test.describe( 'Customer Journey Stepper', () => {
 		} );
 	} );
 
+	test( 'waits for the grid to enter the viewport and pauses in hidden tabs', async ( {
+		page,
+	} ) => {
+		await page.goto( DEMO_PATH );
+		const root = page.locator( '.wp-block-meh-journey-stepper' ).nth( 1 );
+		const first = root.locator( '.meh-stepper__trigger' ).first();
+		const { autoplayInterval } = JSON.parse(
+			await root.getAttribute( 'data-wp-context' )
+		);
+		const setHidden = ( hidden ) =>
+			page.evaluate( ( value ) => {
+				Object.defineProperty( document, 'hidden', {
+					configurable: true,
+					value,
+				} );
+				document.dispatchEvent(
+					new window.Event( 'visibilitychange' )
+				);
+			}, hidden );
+		await expect(
+			root.locator( '.meh-stepper__grid' )
+		).not.toBeInViewport();
+		await page.waitForTimeout( autoplayInterval + 300 );
+		await expect( first ).toHaveAttribute( 'aria-expanded', 'true' );
+
+		await setHidden( true );
+		await root.scrollIntoViewIfNeeded();
+		await page.waitForTimeout( autoplayInterval + 300 );
+		await expect( first ).toHaveAttribute( 'aria-expanded', 'true' );
+		await setHidden( false );
+		await expect( first ).toHaveAttribute( 'aria-expanded', 'false', {
+			timeout: autoplayInterval + 2000,
+		} );
+	} );
+
 	test.describe( 'reduced motion', () => {
 		test.use( { reducedMotion: 'reduce' } );
 
@@ -166,7 +201,11 @@ test.describe( 'Customer Journey Stepper', () => {
 			const stages = autoplayStepper.locator( '.meh-stepper__stage' );
 
 			await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
-			await page.waitForTimeout( 2800 );
+			await autoplayStepper.scrollIntoViewIfNeeded();
+			const { autoplayInterval } = JSON.parse(
+				await autoplayStepper.getAttribute( 'data-wp-context' )
+			);
+			await page.waitForTimeout( autoplayInterval + 500 );
 			await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 		} );
 	} );
