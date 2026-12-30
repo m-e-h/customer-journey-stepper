@@ -136,6 +136,9 @@ test.describe( 'Customer Journey Stepper', () => {
 		await showStepper( autoplayStepper );
 		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 
+		// Hovering the outer section header outside the grid does not pause autoplay.
+		await autoplayStepper.locator( '.meh-stepper__header' ).hover();
+
 		// Wait for first automatic advance to stage 1.
 		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/, {
 			timeout: autoplayInterval + 2000,

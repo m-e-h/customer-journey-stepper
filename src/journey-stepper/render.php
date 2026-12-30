@@ -112,6 +112,7 @@ if ( function_exists( 'wp_interactivity_state' ) ) {
 
 $root_context = array(
 	'ready'            => false,
+	'isWide'           => false,
 	'activeIndex'      => 0,
 	'total'            => $stage_count,
 	'autoplay'         => $autoplay,
@@ -156,8 +157,6 @@ $wrapper     = array(
 	'data-wp-interactive'      => 'meh/journey-stepper',
 	'data-wp-init'             => 'callbacks.init',
 	'data-wp-watch---autoplay' => 'callbacks.manageAutoplay',
-	'data-wp-on--mouseenter'   => 'actions.updateHover',
-	'data-wp-on--mouseleave'   => 'actions.updateHover',
 	'data-wp-on--focusin'      => 'actions.updateFocus',
 	'data-wp-on--focusout'     => 'actions.updateFocus',
 );
@@ -185,7 +184,13 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 			</header>
 		<?php endif; ?>
 
-		<div class="meh-stepper__grid" data-wp-class--is-ready="context.ready" style="--meh-stage-count: <?php echo esc_attr( (string) $stage_count ); ?>;">
+		<div
+			class="meh-stepper__grid"
+			data-wp-class--is-ready="context.ready"
+			data-wp-on--mouseenter="actions.updateHover"
+			data-wp-on--mouseleave="actions.updateHover"
+			style="--meh-stage-count: <?php echo esc_attr( (string) $stage_count ); ?>;"
+		>
 			<?php foreach ( $stages as $index => $stage ) : ?>
 				<?php
 				$is_active   = ( 0 === $index );
@@ -277,7 +282,6 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 						class="meh-stepper__description"
 						id="<?php echo esc_attr( $desc_id ); ?>"
 					>
-						<span class="meh-stepper__compact-label" aria-hidden="true"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span>
 						<?php if ( '' !== trim( $safe_desc ) ) : ?>
 							<p><?php echo wp_kses( $safe_desc, $allowed_copy_html ); ?></p>
 						<?php endif; ?>

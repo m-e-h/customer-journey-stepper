@@ -159,7 +159,7 @@ export default function Edit( {
 								'customer-journey-stepper'
 							) }
 							help={ __(
-								'Advances stages automatically until a visitor interacts. Pauses on hover or focus and stays off when reduced motion is enabled.',
+								'Advances stages automatically on wide layouts until a visitor interacts. Pauses on hover or focus and stays off on narrow screens or when reduced motion is enabled.',
 								'customer-journey-stepper'
 							) }
 							checked={ Boolean( autoplay ) }

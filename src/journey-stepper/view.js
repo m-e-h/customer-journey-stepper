@@ -15,6 +15,34 @@ import {
 const MIN_INTERVAL_MS = 2000;
 const MAX_INTERVAL_MS = 15000;
 
+function isSplitLayout( grid ) {
+	return (
+		!! grid &&
+		window
+			.getComputedStyle( grid )
+			.getPropertyValue( '--meh-layout' )
+			.trim() === 'split'
+	);
+}
+
+// On narrow accordion layouts, collapsing an earlier stage can push the newly
+// selected stage above the viewport. Only scroll when it moved out of view.
+function keepStageInView( trigger ) {
+	const grid = trigger?.closest( '.meh-stepper__grid' );
+	if ( ! grid || isSplitLayout( grid ) ) {
+		return;
+	}
+
+	const stage = trigger.closest( '.meh-stepper__stage' );
+	if ( ! stage ) {
+		return;
+	}
+
+	if ( stage.getBoundingClientRect().top < 0 ) {
+		stage.scrollIntoView( { block: 'nearest' } );
+	}
+}
+
 const { state } = store( 'meh/journey-stepper', {
 	state: {
 		get isActive() {
@@ -53,6 +81,9 @@ const { state } = store( 'meh/journey-stepper', {
 			const context = getContext();
 			context.activeIndex = context.index;
 			context.stoppedByUser = true;
+
+			const { ref } = getElement();
+			window.requestAnimationFrame( () => keepStageInView( ref ) );
 		},
 
 		handleKeydown: withSyncEvent( ( event ) => {
@@ -96,7 +127,9 @@ const { state } = store( 'meh/journey-stepper', {
 			// Focus after the reactive label and aria-expanded have been committed.
 			window.requestAnimationFrame( () => {
 				if ( ref.ownerDocument.activeElement === ref ) {
-					triggers?.[ nextIndex ]?.focus();
+					const nextTrigger = triggers?.[ nextIndex ];
+					nextTrigger?.focus();
+					keepStageInView( nextTrigger );
 				}
 			} );
 		} ),
@@ -126,8 +159,23 @@ const { state } = store( 'meh/journey-stepper', {
 			);
 			context.reducedMotion = mediaQuery.matches;
 			const { ref } = getElement();
-			context.isHovered = ref.matches( ':hover' );
+			const inner = ref.querySelector( '.meh-stepper__inner' );
+			const grid = ref.querySelector( '.meh-stepper__grid' );
+			context.isHovered = !! grid?.matches( ':hover' );
 			context.hasFocus = ref.matches( ':focus-within' );
+
+			const updateLayout = withScope( () => {
+				context.isWide = isSplitLayout( grid );
+			} );
+			updateLayout();
+
+			let resizeObserver;
+			if ( window.ResizeObserver && inner ) {
+				resizeObserver = new window.ResizeObserver( updateLayout );
+				resizeObserver.observe( inner );
+			} else {
+				window.addEventListener( 'resize', updateLayout );
+			}
 
 			const handlePreferenceChange = withScope( ( event ) => {
 				context.reducedMotion = event.matches;
@@ -143,19 +191,23 @@ const { state } = store( 'meh/journey-stepper', {
 
 			// Observe the actual controls, even on pages with a long intro.
 			let observer;
-			if ( window.IntersectionObserver ) {
+			if ( window.IntersectionObserver && grid ) {
 				observer = new window.IntersectionObserver(
 					withScope( ( entries ) => {
 						context.inView =
 							entries[ entries.length - 1 ].isIntersecting;
 					} )
 				);
-				observer.observe( ref.querySelector( '.meh-stepper__grid' ) );
+				observer.observe( grid );
 			} else {
 				context.inView = true;
 			}
 
 			return () => {
+				resizeObserver?.disconnect();
+				if ( ! resizeObserver ) {
+					window.removeEventListener( 'resize', updateLayout );
+				}
 				observer?.disconnect();
 				document.removeEventListener(
 					'visibilitychange',
@@ -173,6 +225,7 @@ const { state } = store( 'meh/journey-stepper', {
 
 			if (
 				! context.autoplay ||
+				! context.isWide ||
 				! context.inView ||
 				context.pageHidden ||
 				context.isHovered ||
