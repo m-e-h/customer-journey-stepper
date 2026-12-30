@@ -64,29 +64,33 @@
 }
 
 .meh-stepper-editor__media-column {
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
+	position: relative;
+	width: 100%;
+	min-width: 0;
+	align-self: center;
+
+	/* Preserve the preview space while WordPress fetches the attachment. */
+	&:has(> .components-spinner) {
+		aspect-ratio: 4 / 3;
+	}
+
+	> .components-spinner {
+		position: absolute;
+		inset: 0;
+		margin: auto;
+	}
 
 	.meh-stepper__media {
-		margin-block: 0;
 		display: block;
-		opacity: 1;
-		visibility: visible;
-		pointer-events: auto;
-	}
-}
+		margin: 0;
+		padding: 0;
+		cursor: pointer;
 
-.meh-stepper-editor__media-actions {
-	border-radius: 4px;
-	background: #fff;
-	color: #1e1e1e;
-	font: 13px/1.4 system-ui, sans-serif;
-	padding: 0.5rem;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem;
+		&:focus-visible {
+			outline: 2px solid var(--meh-accent);
+			outline-offset: 3px;
+		}
+	}
 }
 
 /* Keep labels editable and place the preview after the selected stage. */

@@ -2,8 +2,6 @@ import {
 	BlockControls,
 	HeadingLevelDropdown,
 	InspectorControls,
-	MediaUpload,
-	MediaUploadCheck,
 	RichText,
 	store as blockEditorStore,
 	useBlockEditingMode,
@@ -11,18 +9,16 @@ import {
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
 import {
-	Button,
 	Notice,
 	PanelBody,
 	RangeControl,
+	Slot,
 	ToggleControl,
 } from '@wordpress/components';
-import { store as coreStore } from '@wordpress/core-data';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { imageChange } from '../journey-stage/image';
 import { StepperEditorContext } from './context';
 import StageMenu, { MIN_STAGES, MAX_STAGES } from './stage-menu';
 
@@ -44,7 +40,6 @@ export default function Edit( {
 
 	const [ activeIndex, setActiveIndex ] = useState( 0 );
 	const mode = useBlockEditingMode();
-	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 
 	const { stages, selectedBlockClientId, parentLock } = useSelect(
 		( select ) => {
@@ -85,22 +80,6 @@ export default function Edit( {
 
 	const safeActiveIndex =
 		stages.length > 0 ? Math.min( activeIndex, stages.length - 1 ) : 0;
-	const activeStage = stages[ safeActiveIndex ] || null;
-	const activeMediaId = activeStage?.attributes?.mediaId || 0;
-	const activeMediaAlt = activeStage?.attributes?.mediaAlt || '';
-
-	const activeMedia = useSelect(
-		( select ) => {
-			if ( ! activeMediaId ) {
-				return null;
-			}
-			return select( coreStore ).getMedia( activeMediaId, {
-				context: 'view',
-			} );
-		},
-		[ activeMediaId ]
-	);
-
 	const clampedHeadingLevel = [ 2, 3, 4 ].includes( headingLevel )
 		? headingLevel
 		: 2;
@@ -114,6 +93,8 @@ export default function Edit( {
 			setActiveIndex,
 			stageClientIds,
 			stageHeadingTag,
+			// Each stepper gets its own destination for the active stage's image.
+			mediaSlot: 'meh/journey-stepper/media/' + clientId,
 			// Render the same menu in the selected block's toolbar.
 			stageMenu: canManage && (
 				<StageMenu
@@ -147,35 +128,6 @@ export default function Edit( {
 			renderAppender: false,
 		}
 	);
-
-	const activeMediaUrl =
-		activeMedia?.media_details?.sizes?.large?.source_url ||
-		activeMedia?.source_url ||
-		'';
-	const resolvedAlt = activeStage?.attributes.isDecorative
-		? ''
-		: activeMediaAlt.trim() || activeMedia?.alt_text || '';
-	const activeStepNumber = String( safeActiveIndex + 1 ).padStart( 2, '0' );
-
-	const handleSelectActiveMedia = ( media ) => {
-		if ( ! activeStage || ! media?.id ) {
-			return;
-		}
-		updateBlockAttributes(
-			activeStage.clientId,
-			imageChange( activeMediaId, media.id )
-		);
-	};
-
-	const handleRemoveActiveMedia = () => {
-		if ( ! activeStage ) {
-			return;
-		}
-		updateBlockAttributes(
-			activeStage.clientId,
-			imageChange( activeMediaId )
-		);
-	};
 
 	return (
 		<>
@@ -324,85 +276,11 @@ export default function Edit( {
 							<div { ...innerBlocksProps } />
 						</StepperEditorContext.Provider>
 
-						<div className="meh-stepper-editor__media-column">
-							<div className="meh-stepper__media is-active">
-								{ activeMedia?.media_type === 'image' &&
-								activeMediaUrl ? (
-									<img
-										src={ activeMediaUrl }
-										alt={ resolvedAlt }
-									/>
-								) : (
-									<div className="meh-stepper__media-placeholder">
-										<span className="meh-stepper__media-placeholder-badge">
-											{ sprintf(
-												/* translators: %s: two-digit stage number such as 01 */
-												__(
-													'Stage %s visual',
-													'customer-journey-stepper'
-												),
-												activeStepNumber
-											) }
-										</span>
-										<p className="meh-stepper__media-placeholder-text">
-											{ __(
-												'Choose an image to sync with this stage.',
-												'customer-journey-stepper'
-											) }
-										</p>
-									</div>
-								) }
-							</div>
-
-							{ activeStage && (
-								<div className="meh-stepper-editor__media-actions">
-									<MediaUploadCheck>
-										<MediaUpload
-											onSelect={ handleSelectActiveMedia }
-											allowedTypes={ [ 'image' ] }
-											value={ activeMediaId }
-											render={ ( { open } ) => (
-												<Button
-													variant="secondary"
-													onClick={ open }
-												>
-													{ activeMediaId
-														? sprintf(
-																/* translators: %s: two-digit stage number such as 01 */
-																__(
-																	'Replace Stage %s image',
-																	'customer-journey-stepper'
-																),
-																activeStepNumber
-															)
-														: sprintf(
-																/* translators: %s: two-digit stage number such as 01 */
-																__(
-																	'Select Stage %s image',
-																	'customer-journey-stepper'
-																),
-																activeStepNumber
-															) }
-												</Button>
-											) }
-										/>
-									</MediaUploadCheck>
-
-									{ activeMediaId > 0 && (
-										<Button
-											variant="tertiary"
-											isDestructive
-											onClick={ handleRemoveActiveMedia }
-										>
-											{ __(
-												'Remove image',
-												'customer-journey-stepper'
-											) }
-										</Button>
-									) }
-								</div>
-							) }
-						</div>
+						<Slot
+							name={ contextValue.mediaSlot }
+							className="meh-stepper-editor__media-column"
+							bubblesVirtually
+						/>
 					</div>
 				</div>
 			</section>

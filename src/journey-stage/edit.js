@@ -1,7 +1,5 @@
 import {
-	BlockControls,
 	InspectorControls,
-	MediaReplaceFlow,
 	RichText,
 	store as blockEditorStore,
 	useBlockProps,
@@ -16,7 +14,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useContext } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { imageChange } from './image';
+import StageImage from './image';
 import { StepperEditorContext } from '../journey-stepper/context';
 
 export default function Edit( {
@@ -39,6 +37,7 @@ export default function Edit( {
 		stageClientIds,
 		stageHeadingTag,
 		stageMenu,
+		mediaSlot,
 	} = useContext( StepperEditorContext );
 	const { selectBlock } = useDispatch( blockEditorStore );
 
@@ -49,22 +48,33 @@ export default function Edit( {
 	const stepNumber = String( index + 1 ).padStart( 2, '0' );
 	const StageHeadingTag = stageHeadingTag || 'h3';
 
-	const media = useSelect(
+	const { media, loading } = useSelect(
 		( select ) => {
 			if ( ! mediaId ) {
-				return null;
+				return { media: null, loading: false };
 			}
-			return select( coreStore ).getMedia( mediaId, {
-				context: 'view',
-			} );
+			const core = select( coreStore );
+			const args = [
+				'postType',
+				'attachment',
+				mediaId,
+				{ context: 'view' },
+			];
+			const attachment = core.getEntityRecord( ...args );
+			return {
+				media: attachment,
+				loading:
+					! attachment &&
+					! core.hasFinishedResolution( 'getEntityRecord', args ),
+			};
 		},
 		[ mediaId ]
 	);
 
 	const mediaUrl =
-		media?.media_details?.sizes?.large?.source_url ||
-		media?.source_url ||
-		'';
+		media?.media_type === 'image'
+			? media.media_details?.sizes?.large?.source_url || media.source_url
+			: '';
 	const defaultAlt = media?.alt_text || '';
 	const missing = [];
 	if ( RichText.isEmpty( label ) ) {
@@ -73,9 +83,13 @@ export default function Edit( {
 	if ( RichText.isEmpty( description ) ) {
 		missing.push( __( 'description', 'customer-journey-stepper' ) );
 	}
-	if ( ! mediaId || media?.media_type !== 'image' || ! mediaUrl ) {
+	if ( ! loading && ! mediaUrl ) {
 		missing.push( __( 'image', 'customer-journey-stepper' ) );
-	} else if ( ! isDecorative && ! ( mediaAlt.trim() || defaultAlt.trim() ) ) {
+	} else if (
+		mediaUrl &&
+		! isDecorative &&
+		! ( mediaAlt.trim() || defaultAlt.trim() )
+	) {
 		missing.push(
 			__( 'alt text or decorative setting', 'customer-journey-stepper' )
 		);
@@ -93,83 +107,77 @@ export default function Edit( {
 		onClick: () => setActiveIndex( index ),
 	} );
 
-	const handleSelectMedia = ( selectedMedia ) => {
-		if ( selectedMedia?.id ) {
-			setAttributes( imageChange( mediaId, selectedMedia.id ) );
-		}
-	};
-
-	const handleResetMedia = () => setAttributes( imageChange( mediaId ) );
-
 	return (
 		<>
 			{ isSelected && stageMenu }
-			<BlockControls group="other">
-				<MediaReplaceFlow
+			{ isActive && mediaSlot && (
+				<StageImage
+					slot={ mediaSlot }
+					clientId={ clientId }
+					stepNumber={ stepNumber }
 					mediaId={ mediaId }
-					mediaURL={ mediaUrl }
-					allowedTypes={ [ 'image' ] }
-					accept="image/*"
-					onSelect={ handleSelectMedia }
-					onReset={ handleResetMedia }
-					name={
-						mediaId
-							? __( 'Replace image', 'customer-journey-stepper' )
-							: __( 'Add image', 'customer-journey-stepper' )
-					}
+					url={ mediaUrl }
+					loading={ loading }
+					alt={ isDecorative ? '' : mediaAlt.trim() || defaultAlt }
+					setAttributes={ setAttributes }
 				/>
-			</BlockControls>
+			) }
 
-			<InspectorControls>
-				<PanelBody
-					title={ __( 'Stage image', 'customer-journey-stepper' ) }
-				>
-					<ToggleControl
-						label={ __(
-							'Mark image as decorative',
+			{ !! mediaId && (
+				<InspectorControls>
+					<PanelBody
+						title={ __(
+							'Stage image',
 							'customer-journey-stepper'
 						) }
-						help={ __(
-							'Hide this image from screen readers when the text already explains it.',
-							'customer-journey-stepper'
-						) }
-						checked={ isDecorative }
-						onChange={ ( value ) =>
-							setAttributes( { isDecorative: value } )
-						}
-						__nextHasNoMarginBottom
-					/>
-					{ ! isDecorative && (
-						<TextareaControl
+					>
+						<ToggleControl
 							label={ __(
-								'Alternative text override',
+								'Mark image as decorative',
 								'customer-journey-stepper'
 							) }
-							help={
-								defaultAlt
-									? sprintf(
-											/* translators: %s: default Media Library alt text */
-											__(
-												'Leave blank to use the Media Library alt text: “%s”.',
-												'customer-journey-stepper'
-											),
-											defaultAlt
-										)
-									: __(
-											'Describe what this image adds to the stage.',
-											'customer-journey-stepper'
-										)
-							}
-							value={ mediaAlt }
-							placeholder={ defaultAlt }
+							help={ __(
+								'Hide this image from screen readers when the text already explains it.',
+								'customer-journey-stepper'
+							) }
+							checked={ isDecorative }
 							onChange={ ( value ) =>
-								setAttributes( { mediaAlt: value } )
+								setAttributes( { isDecorative: value } )
 							}
 							__nextHasNoMarginBottom
 						/>
-					) }
-				</PanelBody>
-			</InspectorControls>
+						{ ! isDecorative && (
+							<TextareaControl
+								label={ __(
+									'Alternative text override',
+									'customer-journey-stepper'
+								) }
+								help={
+									defaultAlt
+										? sprintf(
+												/* translators: %s: default Media Library alt text */
+												__(
+													'Leave blank to use the Media Library alt text: “%s”.',
+													'customer-journey-stepper'
+												),
+												defaultAlt
+											)
+										: __(
+												'Describe what this image adds to the stage.',
+												'customer-journey-stepper'
+											)
+								}
+								value={ mediaAlt }
+								placeholder={ defaultAlt }
+								onChange={ ( value ) =>
+									setAttributes( { mediaAlt: value } )
+								}
+								__nextHasNoMarginBottom
+							/>
+						) }
+					</PanelBody>
+				</InspectorControls>
+			) }
 
 			<div { ...blockProps }>
 				<StageHeadingTag className="meh-stepper__stage-heading">

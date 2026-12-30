@@ -129,6 +129,9 @@ test( 'locked patterns keep ownership of structure and playback', async ( {
 		page.getByRole( 'button', { name: 'Stages', exact: true } )
 	).toHaveCount( 0 );
 	await expect(
+		root.getByRole( 'button', { name: 'Media Library' } )
+	).toBeEnabled();
+	await expect(
 		root.locator( '.meh-stepper__label' ).first()
 	).toBeEditable();
 } );
@@ -144,7 +147,13 @@ test( 'a narrow editor keeps the image beside the selected copy', async ( {
 		.getByRole( 'button', { name: 'Preview stage 02' } )
 		.press( 'Enter' );
 	const media = root.locator( '.meh-stepper-editor__media-column' );
-	await expect( media ).toContainText( 'Stage 02 visual' );
+	await expect( media ).toContainText( 'Stage 02 image' );
+	await expect(
+		media.getByRole( 'button', { name: 'Upload' } )
+	).toBeVisible();
+	await expect(
+		media.getByRole( 'button', { name: 'Media Library' } )
+	).toBeVisible();
 	const position = ( item ) =>
 		item.evaluate( ( el ) => el.getBoundingClientRect().top );
 	expect( await position( media ) ).toBeGreaterThan(
@@ -153,6 +162,68 @@ test( 'a narrow editor keeps the image beside the selected copy', async ( {
 	expect( await position( media ) ).toBeLessThan(
 		await position( root.locator( '.meh-stepper__stage' ).nth( 2 ) )
 	);
+} );
+
+async function chooseImage( page, index = 0 ) {
+	const library = page.locator( '.media-modal:visible' );
+	await library.getByRole( 'tab', { name: 'Media Library' } ).click();
+	const image = library.locator( '.attachment' ).nth( index );
+	await image.click();
+	const id = Number( await image.getAttribute( 'data-id' ) );
+	expect( id ).toBeGreaterThan( 0 );
+	await library
+		.getByRole( 'button', { name: 'Select', exact: true } )
+		.click();
+	return id;
+}
+
+test( 'the media picker, toolbar and image settings follow the selected stage', async ( {
+	page,
+} ) => {
+	const root = await insertStepper( page );
+	const picker = root.getByRole( 'button', { name: 'Media Library' } );
+	const preview = root.locator( '.meh-stepper__media img' );
+	const replace = page.getByRole( 'button', {
+		name: 'Replace',
+		exact: true,
+	} );
+	const alt = page.getByRole( 'textbox', {
+		name: 'Alternative text override',
+	} );
+
+	await root.getByRole( 'button', { name: 'Preview stage 02' } ).click();
+	await picker.press( 'Enter' );
+	const firstId = await chooseImage( page );
+	await expect( preview ).toBeVisible();
+	const firstUrl = await preview.getAttribute( 'src' );
+	await alt.fill( 'Workspace readiness' );
+	await expect( preview ).toHaveAttribute( 'alt', 'Workspace readiness' );
+	await page.getByLabel( 'Mark image as decorative' ).check();
+	await expect( preview ).toHaveAttribute( 'alt', '' );
+
+	await root.getByRole( 'button', { name: 'Preview stage 01' } ).click();
+	await expect( picker ).toBeVisible();
+	await expect( preview ).toHaveCount( 0 );
+	await root.getByRole( 'button', { name: 'Preview stage 02' } ).click();
+	await expect( preview ).toHaveAttribute( 'src', firstUrl );
+
+	await root.locator( '.meh-stepper__heading' ).click();
+	await root
+		.getByRole( 'button', { name: 'Edit stage 02 image' } )
+		.press( 'Enter' );
+	await replace.press( 'ArrowDown' );
+	await page.getByRole( 'menuitem', { name: 'Open Media Library' } ).click();
+	const secondId = await chooseImage( page, 1 );
+	expect( secondId ).not.toBe( firstId );
+	await expect( preview ).toBeVisible();
+	await expect( preview ).not.toHaveAttribute( 'src', firstUrl );
+	await expect( alt ).toHaveValue( '' );
+
+	await replace.click();
+	await page.getByRole( 'menuitem', { name: 'Reset' } ).click();
+	await expect( picker ).toBeVisible();
+	await expect( preview ).toHaveCount( 0 );
+	await expect( alt ).toHaveCount( 0 );
 } );
 
 test( 'an edited stage keeps its image and position after saving and reopening', async ( {
@@ -175,18 +246,8 @@ test( 'an edited stage keeps its image and position after saving and reopening',
 		await heading.fill( 'First steps' );
 		await labels.first().fill( 'Connect your account' );
 		await description.fill( 'Select a workspace to begin.' );
-		await root
-			.getByRole( 'button', { name: 'Select Stage 01 image' } )
-			.click();
-		const library = page.locator( '.media-modal' );
-		await library.getByRole( 'tab', { name: 'Media Library' } ).click();
-		const image = library.locator( '.attachment' ).first();
-		await image.click();
-		const mediaId = Number( await image.getAttribute( 'data-id' ) );
-		expect( mediaId ).toBeGreaterThan( 0 );
-		await library
-			.getByRole( 'button', { name: 'Select', exact: true } )
-			.click();
+		await root.getByRole( 'button', { name: 'Media Library' } ).click();
+		const mediaId = await chooseImage( page );
 		const preview = root.locator( '.meh-stepper__media img' );
 		await expect( preview ).toBeVisible();
 		const src = await preview.getAttribute( 'src' );
