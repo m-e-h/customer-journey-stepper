@@ -138,3 +138,92 @@ test( 'a narrow editor keeps the image beside the selected copy', async ( {
 		await position( root.locator( '.meh-stepper__stage' ).nth( 2 ) )
 	);
 } );
+
+test( 'an edited stage keeps its image and position after saving and reopening', async ( {
+	page,
+} ) => {
+	const root = await insertStepper( page );
+	const draftId = await page.evaluate( () => {
+		const editor = window.wp.data.select( 'core/editor' );
+		return (
+			editor.getCurrentPostType() === 'post' &&
+			editor.getCurrentPostAttribute( 'status' ) === 'auto-draft' &&
+			editor.getCurrentPostId()
+		);
+	} );
+	expect( draftId ).toBeGreaterThan( 0 );
+	try {
+		const heading = root.locator( '.meh-stepper__heading' );
+		const labels = root.locator( '.meh-stepper__label' );
+		const description = root.locator( '.meh-stepper__description p' );
+		await heading.fill( 'First steps' );
+		await labels.first().fill( 'Connect your account' );
+		await description.fill( 'Select a workspace to begin.' );
+		await root
+			.getByRole( 'button', { name: 'Select Stage 01 image' } )
+			.click();
+		const library = page.locator( '.media-modal' );
+		await library.getByRole( 'tab', { name: 'Media Library' } ).click();
+		const image = library.locator( '.attachment' ).first();
+		await image.click();
+		const mediaId = Number( await image.getAttribute( 'data-id' ) );
+		expect( mediaId ).toBeGreaterThan( 0 );
+		await library
+			.getByRole( 'button', { name: 'Select', exact: true } )
+			.click();
+		const preview = root.locator( '.meh-stepper__media img' );
+		await expect( preview ).toBeVisible();
+		const src = await preview.getAttribute( 'src' );
+
+		await page.evaluate( async () => {
+			const { data } = window.wp;
+			const parent = data
+				.select( 'core/block-editor' )
+				.getBlocks()
+				.find( ( block ) => block.name === 'meh/journey-stepper' );
+			data.dispatch( 'core/block-editor' ).moveBlocksDown(
+				[ parent.innerBlocks[ 0 ].clientId ],
+				parent.clientId
+			);
+			const editor = data.dispatch( 'core/editor' );
+			editor.editPost( {
+				title: 'Temporary stepper test',
+				status: 'draft',
+			} );
+			await editor.savePost();
+		} );
+		await page.goto( `/wp-admin/post.php?post=${ draftId }&action=edit` );
+		await expect( heading ).toHaveText( 'First steps' );
+		await expect( labels.nth( 1 ) ).toHaveText( 'Connect your account' );
+		await root
+			.getByRole( 'button', { name: 'Preview stage 02' } )
+			.press( 'Enter' );
+		await expect( description ).toHaveText(
+			'Select a workspace to begin.'
+		);
+		await expect( preview ).toHaveAttribute( 'src', src );
+		const saved = await page.evaluate( () => {
+			const parent = window.wp.data
+				.select( 'core/block-editor' )
+				.getBlocks()
+				.find( ( block ) => block.name === 'meh/journey-stepper' );
+			return {
+				valid:
+					parent.isValid &&
+					parent.innerBlocks.every( ( stage ) => stage.isValid ),
+				mediaId: parent.innerBlocks[ 1 ].attributes.mediaId,
+			};
+		} );
+		expect( saved ).toEqual( { valid: true, mediaId } );
+	} finally {
+		// Only remove the fresh post created by the test, never a fixture page.
+		await page.evaluate(
+			( id ) =>
+				window.wp.apiFetch( {
+					path: `/wp/v2/posts/${ id }?force=true`,
+					method: 'DELETE',
+				} ),
+			draftId
+		);
+	}
+} );
