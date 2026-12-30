@@ -61,6 +61,20 @@ export default function Edit( {
 		media?.source_url ||
 		'';
 	const defaultAlt = media?.alt_text || '';
+	const missing = [];
+	if ( RichText.isEmpty( label ) ) {
+		missing.push( __( 'label', 'customer-journey-stepper' ) );
+	}
+	if ( RichText.isEmpty( description ) ) {
+		missing.push( __( 'description', 'customer-journey-stepper' ) );
+	}
+	if ( ! mediaId || media?.media_type !== 'image' || ! mediaUrl ) {
+		missing.push( __( 'image', 'customer-journey-stepper' ) );
+	} else if ( ! isDecorative && ! ( mediaAlt.trim() || defaultAlt.trim() ) ) {
+		missing.push(
+			__( 'alt text or decorative setting', 'customer-journey-stepper' )
+		);
+	}
 
 	let stateClass = 'is-upcoming';
 	if ( isActive ) {
@@ -249,6 +263,19 @@ export default function Edit( {
 							] }
 						/>
 					</div>
+				) }
+				{ missing.length > 0 && (
+					<span className="meh-stepper-editor__missing">
+						{ sprintf(
+							/* translators: 1: stage number, 2: list of missing fields. */
+							__(
+								'Stage %1$s needs %2$s',
+								'customer-journey-stepper'
+							),
+							stepNumber,
+							missing.join( ', ' )
+						) }
+					</span>
 				) }
 			</div>
 		</>

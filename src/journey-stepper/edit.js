@@ -408,7 +408,8 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 
 						<div className="meh-stepper-editor__media-column">
 							<div className="meh-stepper__media is-active">
-								{ activeMediaUrl ? (
+								{ activeMedia?.media_type === 'image' &&
+								activeMediaUrl ? (
 									<img
 										src={ activeMediaUrl }
 										alt={ resolvedAlt }

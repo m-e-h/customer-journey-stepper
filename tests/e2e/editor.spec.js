@@ -47,6 +47,9 @@ test( 'editors can reorder, add, duplicate and remove within bounds', async ( {
 	const remove = root.getByRole( 'button', { name: /^Remove stage/ } );
 	await add.press( 'Enter' );
 	await expect( stages ).toHaveCount( 5 );
+	await expect( stages.last() ).toContainText(
+		'Stage 05 needs label, description, image'
+	);
 	await root.getByRole( 'button', { name: 'Preview stage 02' } ).click();
 	await expect( duplicate ).toHaveText( 'Duplicate stage 02' );
 	await duplicate.click();
