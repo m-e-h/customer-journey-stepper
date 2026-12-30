@@ -309,3 +309,49 @@ test( 'autoplay progress stops when a stage is selected from the keyboard', asyn
 	await first.blur();
 	await expect.poll( animationCount ).toBe( 0 );
 } );
+
+test( 'hovering pauses autoplay progress in place and resumes from the remaining time', async ( {
+	page,
+} ) => {
+	await page.goto( DEMO_PATH );
+	const root = page.locator( '.wp-block-meh-journey-stepper' ).nth( 1 );
+	const { autoplayInterval } = JSON.parse(
+		await root.getAttribute( 'data-wp-context' )
+	);
+	await showStepper( root );
+	await page.mouse.move( 1, 1 );
+
+	const firstProgress = root.locator( '.meh-stepper__progress' ).first();
+	const stages = root.locator( '.meh-stepper__stage' );
+
+	// Let autoplay run roughly halfway so the progress line is clearly filled.
+	await page.waitForTimeout( Math.round( autoplayInterval * 0.45 ) );
+	await root.locator( '.meh-stepper__trigger' ).first().hover();
+
+	const pausedState = await firstProgress.evaluate( ( el ) => {
+		const anim = el.getAnimations()[ 0 ];
+		return {
+			playState: anim?.playState,
+			height: el.getBoundingClientRect().height,
+		};
+	} );
+	expect( pausedState.playState ).toBe( 'paused' );
+	expect( pausedState.height ).toBeGreaterThan( 10 );
+
+	// Progress holds steady while hovered instead of snapping back to zero.
+	await page.waitForTimeout( 800 );
+	const stillPaused = await firstProgress.evaluate( ( el ) => ( {
+		playState: el.getAnimations()[ 0 ]?.playState,
+		height: el.getBoundingClientRect().height,
+	} ) );
+	expect( stillPaused.playState ).toBe( 'paused' );
+	expect( stillPaused.height ).toBeCloseTo( pausedState.height, 0 );
+
+	// Leaving the grid resumes from the held position and advances sooner than a full interval.
+	const resumedAt = Date.now();
+	await page.mouse.move( 1, 1 );
+	await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/, {
+		timeout: Math.round( autoplayInterval * 0.85 ),
+	} );
+	expect( Date.now() - resumedAt ).toBeLessThan( autoplayInterval * 0.85 );
+} );

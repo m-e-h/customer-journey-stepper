@@ -16,6 +16,36 @@ const MIN_INTERVAL_MS = 2000;
 const MAX_INTERVAL_MS = 15000;
 const DESC_GAP_PX = 16;
 
+// Per-instance playback handles so hover/focus/tab-hide can pause in place
+// and resume from the remaining time without snapping progress back to zero.
+const playbackState = new WeakMap();
+
+function resetPlayback( entry ) {
+	if ( entry.timer ) {
+		window.clearTimeout( entry.timer );
+		entry.timer = null;
+	}
+	entry.animation?.cancel();
+	entry.animation = null;
+	entry.elapsed = 0;
+	entry.startedAt = 0;
+	entry.stageIndex = -1;
+}
+
+function pausePlayback( entry, interval ) {
+	if ( entry.timer ) {
+		window.clearTimeout( entry.timer );
+		entry.timer = null;
+		entry.elapsed = Math.min(
+			interval,
+			entry.elapsed + ( performance.now() - entry.startedAt )
+		);
+	}
+	if ( entry.animation && entry.animation.playState === 'running' ) {
+		entry.animation.pause();
+	}
+}
+
 function isSplitLayout( grid ) {
 	return (
 		!! grid &&
@@ -281,6 +311,11 @@ const { state } = store( 'meh/journey-stepper', {
 
 			return () => {
 				active = false;
+				const entry = playbackState.get( ref );
+				if ( entry ) {
+					resetPlayback( entry );
+					playbackState.delete( ref );
+				}
 				resizeObserver?.disconnect();
 				if ( ! resizeObserver ) {
 					window.removeEventListener( 'resize', updateLayout );
@@ -313,49 +348,88 @@ const { state } = store( 'meh/journey-stepper', {
 		manageAutoplay() {
 			const context = getContext();
 
-			if (
-				! context.autoplay ||
-				! context.isWide ||
-				! context.inView ||
-				context.pageHidden ||
-				context.isHovered ||
-				context.hasFocus ||
-				context.stoppedByUser ||
-				context.reducedMotion ||
-				context.total < 2
-			) {
+			if ( ! context.autoplay || context.total < 2 ) {
 				return;
 			}
 
-			// Reading activeIndex registers it as a reactive dependency so each advance reschedules.
+			const { ref } = getElement();
+
+			let entry = playbackState.get( ref );
+			if ( ! entry ) {
+				entry = {
+					stageIndex: -1,
+					animation: null,
+					timer: null,
+					startedAt: 0,
+					elapsed: 0,
+				};
+				playbackState.set( ref, entry );
+			}
+
+			if (
+				context.stoppedByUser ||
+				context.reducedMotion ||
+				! context.isWide
+			) {
+				resetPlayback( entry );
+				return;
+			}
+
 			const currentIndex = context.activeIndex;
+			if ( entry.stageIndex !== currentIndex ) {
+				resetPlayback( entry );
+			}
+
 			const rawInterval = Number( context.autoplayInterval ) || 5000;
 			const interval = Math.max(
 				MIN_INTERVAL_MS,
 				Math.min( MAX_INTERVAL_MS, rawInterval )
 			);
 
+			if (
+				! context.inView ||
+				context.pageHidden ||
+				context.isHovered ||
+				context.hasFocus
+			) {
+				pausePlayback( entry, interval );
+				return;
+			}
+
+			if ( entry.timer ) {
+				return;
+			}
+
+			const remaining = Math.max( 0, interval - entry.elapsed );
+
 			// The final stage has no outgoing connector. CSS supplies the
 			// starting transform for the current layout and reading direction.
-			const connectors = getElement().ref.querySelectorAll(
-				'.meh-stepper__progress'
-			);
-			const progress = connectors[ currentIndex ]?.animate?.(
-				[ { transform: 'none' } ],
-				{ duration: interval, fill: 'forwards' }
-			);
+			if ( entry.animation && entry.stageIndex === currentIndex ) {
+				entry.animation.play();
+			} else {
+				const connectors = ref.querySelectorAll(
+					'.meh-stepper__progress'
+				);
+				entry.stageIndex = currentIndex;
+				entry.animation =
+					connectors[ currentIndex ]?.animate?.(
+						[ { transform: 'none' } ],
+						{ duration: interval, fill: 'forwards' }
+					) || null;
+				if ( entry.animation && entry.elapsed > 0 ) {
+					entry.animation.currentTime = entry.elapsed;
+				}
+			}
 
-			const timer = window.setTimeout(
+			entry.startedAt = performance.now();
+			entry.timer = window.setTimeout(
 				withScope( () => {
+					entry.timer = null;
+					entry.elapsed = 0;
 					context.activeIndex = ( currentIndex + 1 ) % context.total;
 				} ),
-				interval
+				remaining
 			);
-
-			return () => {
-				window.clearTimeout( timer );
-				progress?.cancel();
-			};
 		},
 	},
 } );
