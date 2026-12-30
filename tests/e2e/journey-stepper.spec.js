@@ -249,22 +249,6 @@ test.describe( 'Customer Journey Stepper', () => {
 		} );
 	} );
 
-	test( 'the native link reveals all content if the module fails to load', async ( {
-		page,
-	} ) => {
-		await page.route( '**/journey-stepper/view.js*', ( route ) =>
-			route.abort()
-		);
-		await page.goto( DEMO_PATH );
-		const root = page.locator( '.wp-block-meh-journey-stepper' ).first();
-		await root.getByRole( 'link', { name: 'Show all stages' } ).click();
-		for ( const item of await root
-			.locator( '.meh-stepper__description, .meh-stepper__media' )
-			.all() ) {
-			await expect( item ).toBeVisible();
-		}
-	} );
-
 	test.describe( 'progressive enhancement without JavaScript', () => {
 		test.use( { javaScriptEnabled: false } );
 

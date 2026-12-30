@@ -315,7 +315,6 @@
 
 /* Connectors only belong to the enhanced layout. */
 .meh-stepper__connector,
-.meh-stepper__show-all,
 .meh-stepper__grid:not(.is-ready) .screen-reader-text {
 	display: none;
 }
@@ -327,15 +326,7 @@
 
 @media (scripting: enabled) {
 
-	/* A native link expands everything if the module fails to initialize. */
-	.meh-stepper__grid:not(.is-ready, :target) .meh-stepper__show-all {
-		display: block;
-		position: absolute;
-		inset-block-end: 100%;
-		color: inherit;
-	}
-
-	:where(.meh-stepper__grid.is-ready, .meh-stepper__grid:not(:target)) {
+	:where(.meh-stepper__grid) {
 		position: relative;
 
 		.meh-stepper__connector {

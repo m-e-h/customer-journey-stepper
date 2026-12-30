@@ -185,10 +185,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 			</header>
 		<?php endif; ?>
 
-		<div class="meh-stepper__grid" id="<?php echo esc_attr( $instance_id . '-all' ); ?>" data-wp-class--is-ready="context.ready" style="--meh-stage-count: <?php echo esc_attr( (string) $stage_count ); ?>;">
-			<a class="meh-stepper__show-all" href="#<?php echo esc_attr( $instance_id . '-all' ); ?>">
-				<?php echo esc_html__( 'Show all stages', 'customer-journey-stepper' ); ?>
-			</a>
+		<div class="meh-stepper__grid" data-wp-class--is-ready="context.ready" style="--meh-stage-count: <?php echo esc_attr( (string) $stage_count ); ?>;">
 			<?php foreach ( $stages as $index => $stage ) : ?>
 				<?php
 				$is_active   = ( 0 === $index );
