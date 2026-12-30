@@ -23,6 +23,25 @@
 
 	.meh-stepper__stage {
 		margin-block: 0;
+
+		/* Mirror the front-end continuous vertical timeline spine in the editor. */
+		&::before {
+			content: "";
+			position: absolute;
+			inset-inline-start: calc(0.25rem + 1.175rem - 1px);
+			inset-block-start: 3.725rem;
+			inset-block-end: -1.375rem;
+			border-inline-start: 2px solid var(--meh-border);
+			pointer-events: none;
+		}
+
+		&:not(:has(~ .meh-stepper__stage))::before {
+			display: none;
+		}
+
+		&.is-complete::before {
+			border-inline-start-color: var(--meh-accent);
+		}
 	}
 }
 

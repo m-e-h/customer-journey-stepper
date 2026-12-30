@@ -306,6 +306,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						<RichText
 							tagName={ HeadingTag }
 							className="meh-stepper__heading"
+							aria-label={ __(
+								'Section heading',
+								'customer-journey-stepper'
+							) }
 							value={ heading }
 							onChange={ ( value ) =>
 								setAttributes( { heading: value } )
@@ -320,6 +324,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						<RichText
 							tagName="p"
 							className="meh-stepper__intro"
+							aria-label={ __(
+								'Section introduction',
+								'customer-journey-stepper'
+							) }
 							value={ intro }
 							onChange={ ( value ) =>
 								setAttributes( { intro: value } )
@@ -390,7 +398,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 																	'customer-journey-stepper'
 																),
 																activeStepNumber
-														  )
+															)
 														: sprintf(
 																/* translators: %s: two-digit stage number such as 01 */
 																__(
@@ -398,7 +406,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 																	'customer-journey-stepper'
 																),
 																activeStepNumber
-														  ) }
+															) }
 												</Button>
 											) }
 										/>

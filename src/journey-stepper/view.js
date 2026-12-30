@@ -36,14 +36,14 @@ const { state } = store( 'meh/journey-stepper', {
 			const labels = state.statusLabels || {};
 
 			if ( context.index < context.activeIndex ) {
-				return labels.complete || 'Completed step';
+				return labels.complete || ', Completed step';
 			}
 
 			if ( context.index === context.activeIndex ) {
-				return labels.active || 'Current step';
+				return labels.active || ', Current step';
 			}
 
-			return labels.upcoming || 'Upcoming step';
+			return labels.upcoming || ', Upcoming step';
 		},
 	},
 

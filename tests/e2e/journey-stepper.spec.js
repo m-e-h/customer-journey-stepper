@@ -23,6 +23,13 @@ test.describe( 'Customer Journey Stepper', () => {
 			'aria-expanded',
 			'true'
 		);
+		await expect( triggers.nth( 0 ) ).toHaveAttribute(
+			'aria-controls',
+			/desc-0 .*panel-0/
+		);
+		await expect(
+			triggers.nth( 0 ).locator( '.screen-reader-text' )
+		).toHaveText( ', Current step' );
 		await expect( triggers.nth( 1 ) ).toHaveAttribute(
 			'aria-expanded',
 			'false'
@@ -41,6 +48,15 @@ test.describe( 'Customer Journey Stepper', () => {
 			'aria-expanded',
 			'true'
 		);
+		await expect(
+			triggers.nth( 0 ).locator( '.screen-reader-text' )
+		).toHaveText( ', Completed step' );
+		await expect(
+			triggers.nth( 2 ).locator( '.screen-reader-text' )
+		).toHaveText( ', Current step' );
+		await expect(
+			triggers.nth( 3 ).locator( '.screen-reader-text' )
+		).toHaveText( ', Upcoming step' );
 		await expect( descriptions.nth( 2 ) ).toBeVisible();
 		await expect( descriptions.nth( 0 ) ).toBeHidden();
 		await expect( mediaPanels.nth( 2 ) ).toHaveClass( /\bis-active\b/ );

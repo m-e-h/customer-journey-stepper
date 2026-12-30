@@ -3,11 +3,12 @@ import {
 	InspectorControls,
 	MediaReplaceFlow,
 	RichText,
+	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
 import { PanelBody, TextareaControl } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { useContext } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -23,6 +24,7 @@ export default function Edit( {
 
 	const { activeIndex, setActiveIndex, stageClientIds, stageHeadingTag } =
 		useContext( StepperEditorContext );
+	const { selectBlock } = useDispatch( blockEditorStore );
 
 	const foundIndex = stageClientIds.indexOf( clientId );
 	const index = foundIndex === -1 ? 0 : foundIndex;
@@ -110,11 +112,11 @@ export default function Edit( {
 											'customer-journey-stepper'
 										),
 										defaultAlt
-								  )
+									)
 								: __(
 										'Describe the purpose of the stage image. Leave empty if decorative.',
 										'customer-journey-stepper'
-								  )
+									)
 						}
 						value={ mediaAlt }
 						placeholder={ defaultAlt }
@@ -141,17 +143,44 @@ export default function Edit( {
 								),
 								stepNumber
 							) }
-							onClick={ ( event ) => {
-								event.stopPropagation();
+							onClick={ () => {
 								setActiveIndex( index );
+								selectBlock( clientId );
 							} }
 						>
-							{ stepNumber }
+							<span className="meh-stepper__number-digit">
+								{ stepNumber }
+							</span>
+							<svg
+								className="meh-stepper__check"
+								viewBox="0 0 16 16"
+								width="14"
+								height="14"
+								focusable="false"
+								aria-hidden="true"
+							>
+								<path
+									d="M3.25 8.5 6.5 11.75 12.75 4.5"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2.2"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+								/>
+							</svg>
 						</button>
 
 						<RichText
 							tagName="span"
 							className="meh-stepper__label"
+							aria-label={ sprintf(
+								/* translators: %s: two-digit stage number such as 01 */
+								__(
+									'Stage %s label',
+									'customer-journey-stepper'
+								),
+								stepNumber
+							) }
 							value={ label }
 							onChange={ ( value ) =>
 								setAttributes( { label: value } )
@@ -174,6 +203,14 @@ export default function Edit( {
 					<div className="meh-stepper__description">
 						<RichText
 							tagName="p"
+							aria-label={ sprintf(
+								/* translators: %s: two-digit stage number such as 01 */
+								__(
+									'Stage %s description',
+									'customer-journey-stepper'
+								),
+								stepNumber
+							) }
 							value={ description }
 							onChange={ ( value ) =>
 								setAttributes( { description: value } )
