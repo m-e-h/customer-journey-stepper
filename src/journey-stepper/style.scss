@@ -9,13 +9,13 @@
 :where(.wp-block-meh-journey-stepper) {
 
 	/* Default palette tokens: Dark variation (WCAG 2.2 AA verified). */
-	--meh-bg: #0b1220;
-	--meh-fg: #f8fafc;
+	--meh-bg: var(--wp--custom--journey--dark--bg, #0b1220);
+	--meh-fg: var(--wp--custom--journey--dark--fg, #f8fafc);
 	--meh-muted: #cbd5e1;
 	--meh-upcoming: #94a3b8;
-	--meh-accent: #38bdf8;
-	--meh-accent-contrast: #082f49;
-	--meh-surface: #131f35;
+	--meh-accent: var(--wp--custom--journey--dark--accent, #38bdf8);
+	--meh-accent-contrast: var(--wp--custom--journey--dark--accent-contrast, #082f49);
+	--meh-surface: var(--wp--custom--journey--dark--surface, #131f35);
 	--meh-border: #334155;
 	--meh-badge-border: #64748b;
 	--meh-complete-bg: #0f2942;
@@ -51,33 +51,42 @@
 }
 
 :where(.wp-block-meh-journey-stepper.is-style-light) {
-	--meh-bg: var(--wp--preset--color--base, #f8fafc);
-	--meh-fg: var(--wp--preset--color--contrast, #0f172a);
+	--meh-bg: var(--wp--custom--journey--light--bg, #f8fafc);
+	--meh-fg: var(--wp--custom--journey--light--fg, #0f172a);
 	--meh-muted: #334155;
 	--meh-upcoming: #475569;
-	--meh-accent: var(--wp--preset--color--accent-1, #1d4ed8);
-	--meh-accent-contrast: #fff;
-	--meh-surface: var(--wp--preset--color--accent-5, #e2e8f0);
+	--meh-accent: var(--wp--custom--journey--light--accent, #1d4ed8);
+	--meh-accent-contrast: var(--wp--custom--journey--light--accent-contrast, #fff);
+	--meh-surface: var(--wp--custom--journey--light--surface, #e2e8f0);
 	--meh-border: #cbd5e1;
 	--meh-badge-border: #64748b;
 	--meh-complete-bg: #dbeafe;
 	--meh-complete-fg: #1e3a8a;
 }
 
-/* Adapt secondary tones when editors pick custom Block Supports colors. */
+/* Preserve the chosen foreground at full strength on custom backgrounds. */
 .wp-block-meh-journey-stepper.has-text-color {
-	--meh-muted: color-mix(in srgb, currentcolor 78%, transparent);
-	--meh-upcoming: color-mix(in srgb, currentcolor 68%, transparent);
-	--meh-border: color-mix(in srgb, currentcolor 24%, transparent);
-	--meh-badge-border: color-mix(in srgb, currentcolor 45%, transparent);
+	--meh-muted: currentcolor;
+	--meh-upcoming: currentcolor;
 
-	.meh-stepper__stage.is-active .meh-stepper__label {
+	.meh-stepper__stage.is-active .meh-stepper__label,
+	.meh-stepper__compact-label {
 		color: inherit;
+	}
+
+	.meh-stepper__trigger:focus-visible {
+		outline-color: currentcolor;
+	}
+
+	.is-upcoming .meh-stepper__number {
+		color: var(--meh-fg);
 	}
 }
 
-.wp-block-meh-journey-stepper.has-background {
-	--meh-surface: color-mix(in srgb, currentcolor 6%, transparent);
+.meh-stepper__description a,
+.meh-stepper__intro a {
+	color: inherit;
+	text-decoration: underline;
 }
 
 .meh-stepper__inner {
@@ -123,6 +132,7 @@
 }
 
 .meh-stepper__stage-heading {
+	color: inherit;
 	margin: 0;
 	font-size: var(--meh-label-size);
 	line-height: 1.3;
