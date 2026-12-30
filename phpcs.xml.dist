@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<ruleset name="Customer Journey Stepper">
+	<description>WordPress Coding Standards for the Customer Journey Stepper plugin.</description>
+
+	<file>.</file>
+
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/build/*</exclude-pattern>
+	<exclude-pattern>/assets/*</exclude-pattern>
+	<exclude-pattern>/tests/e2e/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<config name="minimum_wp_version" value="6.8"/>
+
+	<rule ref="WordPress">
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+		<exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="customer-journey-stepper"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="meh_journey_stepper"/>
+				<element value="CustomerJourneyStepper"/>
+			</property>
+		</properties>
+		<exclude-pattern>/src/journey-stepper/render.php</exclude-pattern>
+		<exclude-pattern>/tests/php/*</exclude-pattern>
+	</rule>
+</ruleset>

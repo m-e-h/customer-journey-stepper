@@ -1,0 +1,21 @@
+{
+	"name": "customer-journey-stepper",
+	"version": "0.1.0",
+	"description": "Interactive Customer Journey Stepper Gutenberg block plugin using native Block API v3 and the WordPress Interactivity API.",
+	"author": "Marty Helmick",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"build": "wp-scripts build --experimental-modules && wp-scripts build-blocks-manifest",
+		"start": "wp-scripts start --experimental-modules",
+		"format": "wp-scripts format",
+		"lint:css": "wp-scripts lint-style",
+		"lint:js": "wp-scripts lint-js",
+		"test:e2e": "playwright test",
+		"packages-update": "wp-scripts packages-update",
+		"plugin-zip": "wp-scripts plugin-zip"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.1",
+		"@wordpress/scripts": "^38.0.1"
+	}
+}
