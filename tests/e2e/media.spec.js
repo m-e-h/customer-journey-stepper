@@ -1,0 +1,54 @@
+const { test, expect } = require( '@playwright/test' );
+
+const DEMO_PATH = process.env.STEPPER_DEMO_PATH || '/journey-stepper-demo/';
+
+for ( const width of [ 390, 1280 ] ) {
+	test( `only the active demo image loads initially at ${ width }px`, async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width, height: 900 } );
+		const requests = new Set();
+		page.on( 'request', ( request ) => {
+			if ( request.resourceType() === 'image' ) {
+				requests.add( request.url() );
+			}
+		} );
+		await page.goto( DEMO_PATH );
+		const root = page.locator( '.wp-block-meh-journey-stepper' ).first();
+		const images = root.locator( '.meh-stepper__media img' );
+		await expect( images ).toHaveCount( 4 );
+		await root.scrollIntoViewIfNeeded();
+		await expect( root.locator( '.meh-stepper__grid' ) ).toHaveClass(
+			/is-ready/
+		);
+		await images.first().evaluate( ( image ) => image.decode() );
+		const sources = await images.evaluateAll( ( items ) =>
+			items.map( ( item ) => ( {
+				candidates: item.srcset
+					.split( ',' )
+					.map( ( src ) => src.trim().split( ' ' )[ 0 ] ),
+				sizes: item.sizes,
+				loading: item.loading,
+				width: item.getAttribute( 'width' ),
+				height: item.getAttribute( 'height' ),
+			} ) )
+		);
+		for ( const [ index, source ] of sources.entries() ) {
+			expect( source.candidates.length ).toBeGreaterThan( 1 );
+			expect( source.sizes ).toBeTruthy();
+			expect( Number( source.width ) ).toBeGreaterThan( 0 );
+			expect( Number( source.height ) ).toBeGreaterThan( 0 );
+			expect( source.loading ).toBe( index === 0 ? 'eager' : 'lazy' );
+			expect(
+				source.candidates.some( ( url ) => requests.has( url ) )
+			).toBe( index === 0 );
+		}
+
+		await root.locator( '.meh-stepper__trigger' ).nth( 1 ).click();
+		await expect( images.nth( 1 ) ).toBeVisible();
+		await images.nth( 1 ).evaluate( ( image ) => image.decode() );
+		expect(
+			sources[ 1 ].candidates.some( ( url ) => requests.has( url ) )
+		).toBe( true );
+	} );
+}

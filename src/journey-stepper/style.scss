@@ -433,26 +433,16 @@
 				grid-row: 1 / calc(var(--meh-stage-count, 4) + 1);
 				align-self: center;
 				margin-block: 0;
-				display: block;
-				opacity: 0;
-				visibility: hidden;
-				pointer-events: none;
-				transition:
-					opacity 0.3s ease,
-					visibility 0s linear 0.3s;
+				transition: opacity 0.3s ease;
 			}
 
-			.meh-stepper__media:not(.is-active) {
-				display: block;
-			}
+			/* Only the visible panel participates in layout. Native lazy loading
+			 * can then defer hidden images until a visitor selects their stage. */
+			@starting-style {
 
-			.meh-stepper__media.is-active {
-				opacity: 1;
-				visibility: visible;
-				pointer-events: auto;
-				transition:
-					opacity 0.3s ease,
-					visibility 0s linear 0s;
+				&.is-ready .meh-stepper__media.is-active {
+					opacity: 0;
+				}
 			}
 		}
 	}
