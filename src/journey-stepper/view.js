@@ -9,6 +9,7 @@ import {
 	getElement,
 	store,
 	withScope,
+	withSyncEvent,
 } from '@wordpress/interactivity';
 
 const MIN_INTERVAL_MS = 2000;
@@ -54,11 +55,11 @@ const { state } = store( 'meh/journey-stepper', {
 			context.stoppedByUser = true;
 		},
 
-		handleKeydown( event ) {
+		handleKeydown: withSyncEvent( ( event ) => {
 			const context = getContext();
 			const { total, index } = context;
 
-			if ( total < 1 ) {
+			if ( total < 1 || event.altKey || event.ctrlKey || event.metaKey ) {
 				return;
 			}
 
@@ -92,8 +93,13 @@ const { state } = store( 'meh/journey-stepper', {
 				'[data-wp-interactive="meh/journey-stepper"]'
 			);
 			const triggers = root?.querySelectorAll( '.meh-stepper__trigger' );
-			triggers?.[ nextIndex ]?.focus();
-		},
+			// Focus after the reactive label and aria-expanded have been committed.
+			window.requestAnimationFrame( () => {
+				if ( ref.ownerDocument.activeElement === ref ) {
+					triggers?.[ nextIndex ]?.focus();
+				}
+			} );
+		} ),
 
 		updateHover( event ) {
 			getContext().isHovered = event.type === 'mouseenter';

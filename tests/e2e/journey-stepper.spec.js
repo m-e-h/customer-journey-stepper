@@ -87,6 +87,30 @@ test.describe( 'Customer Journey Stepper', () => {
 		await expect( stages.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
 	} );
 
+	test( 'arrow navigation exposes current status at the instant of focus', async ( {
+		page,
+	} ) => {
+		await page.goto( DEMO_PATH );
+		const buttons = page
+			.locator( '.wp-block-meh-journey-stepper' )
+			.first()
+			.getByRole( 'button', { name: /step/ } );
+		await buttons.nth( 1 ).evaluate( ( button ) => {
+			button.addEventListener( 'focus', () => {
+				window.focusStatus = [
+					button.getAttribute( 'aria-expanded' ),
+					button.querySelector( '.screen-reader-text' ).textContent,
+				];
+			} );
+		} );
+		await buttons.first().press( 'ArrowDown' );
+		await expect( buttons.nth( 1 ) ).toBeFocused();
+		expect( await page.evaluate( () => window.focusStatus ) ).toEqual( [
+			'true',
+			', Current step',
+		] );
+	} );
+
 	test( 'autoplay advances, pauses on hover and focus, and stops permanently after user interaction', async ( {
 		page,
 	} ) => {
