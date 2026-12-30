@@ -37,6 +37,29 @@ for ( const width of [ 390, 1280 ] ) {
 				} )
 			);
 		const baseline = await positions();
+		const connectors = grid.locator( '.meh-stepper__connector' );
+		await expect( connectors ).toHaveCount( total - 1 );
+		const fill = connectors.first().locator( '.meh-stepper__progress' );
+		await expect( fill ).toBeVisible();
+		const vertical = width === 1280;
+		const start = vertical ? 'y' : 'x';
+		const size = vertical ? 'height' : 'width';
+		const badges = grid.locator( '.meh-stepper__number' );
+		const first = await badges.first().boundingBox();
+		const next = await badges.nth( 1 ).boundingBox();
+		const track = await connectors.first().boundingBox();
+		const progress = await fill.boundingBox();
+		expect( track[ start ] ).toBeCloseTo(
+			first[ start ] + first[ size ],
+			0
+		);
+		expect( track[ start ] + track[ size ] ).toBeCloseTo(
+			next[ start ],
+			0
+		);
+		expect( progress[ start ] ).toBeCloseTo( track[ start ], 0 );
+		expect( progress[ size ] ).toBeGreaterThan( 0 );
+		expect( progress[ size ] ).toBeLessThan( track[ size ] );
 		await grid.evaluate( ( element ) => {
 			window.stepperShifts = [];
 			new window.PerformanceObserver( ( list ) => {
@@ -58,6 +81,14 @@ for ( const width of [ 390, 1280 ] ) {
 				new RegExp( `-trigger-${ i % total }$` ),
 				{ timeout: autoplayInterval + 2000 }
 			);
+			// No line extends beyond the last stage while it waits to wrap.
+			const current = i % total;
+			await expect(
+				grid.locator( '.is-active .meh-stepper__progress:visible' )
+			).toHaveCount( current === total - 1 ? 0 : 1 );
+			await expect(
+				grid.locator( '.is-complete .meh-stepper__connector' )
+			).toHaveCount( current );
 			expect( await positions() ).toEqual( baseline );
 			await expect(
 				grid.locator( '.meh-stepper__description:visible' )

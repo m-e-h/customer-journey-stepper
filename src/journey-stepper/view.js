@@ -192,12 +192,13 @@ const { state } = store( 'meh/journey-stepper', {
 				Math.min( MAX_INTERVAL_MS, rawInterval )
 			);
 
-			// A fresh interval always owns exactly one compositor animation.
-			const bar = getElement().ref.querySelector(
+			// The final stage has no outgoing connector. CSS supplies the
+			// starting transform for the current layout and reading direction.
+			const connectors = getElement().ref.querySelectorAll(
 				'.meh-stepper__progress'
 			);
-			const progress = bar?.animate?.(
-				[ { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' } ],
+			const progress = connectors[ currentIndex ]?.animate?.(
+				[ { transform: 'none' } ],
 				{ duration: interval, fill: 'forwards' }
 			);
 

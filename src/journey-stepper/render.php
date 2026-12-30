@@ -185,17 +185,6 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 			</header>
 		<?php endif; ?>
 
-		<?php if ( $autoplay && $stage_count > 1 ) : ?>
-			<div
-				class="meh-stepper__track"
-				aria-hidden="true"
-				data-wp-class--is-ready="context.ready"
-				data-wp-class--is-stopped="context.stoppedByUser"
-			>
-				<span class="meh-stepper__progress"></span>
-			</div>
-		<?php endif; ?>
-
 		<div class="meh-stepper__grid" id="<?php echo esc_attr( $instance_id . '-all' ); ?>" data-wp-class--is-ready="context.ready" style="--meh-stage-count: <?php echo esc_attr( (string) $stage_count ); ?>;">
 			<a class="meh-stepper__show-all" href="#<?php echo esc_attr( $instance_id . '-all' ); ?>">
 				<?php echo esc_html__( 'Show all stages', 'customer-journey-stepper' ); ?>
@@ -278,6 +267,13 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 							</span>
 							<span class="meh-stepper__label"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span><span class="screen-reader-text" data-wp-text="state.statusText"><?php echo esc_html( $status_text ); ?></span>
 						</button>
+						<?php if ( $index < $stage_count - 1 ) : ?>
+							<span class="meh-stepper__connector" aria-hidden="true">
+								<?php if ( $autoplay ) : ?>
+									<span class="meh-stepper__progress"></span>
+								<?php endif; ?>
+							</span>
+						<?php endif; ?>
 					</<?php echo esc_attr( $stage_heading_tag ); ?>>
 
 					<div

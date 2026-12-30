@@ -30,6 +30,8 @@
 	--meh-intro-size: var(--wp--preset--font-size--medium, 1.125rem);
 	--meh-label-size: var(--wp--preset--font-size--large, 1.25rem);
 	--meh-radius: 0.75rem;
+	--meh-marker-size: 2.35rem;
+	--meh-connector-width: 2px;
 
 	box-sizing: border-box;
 	padding-block: var(--meh-pad-block);
@@ -168,8 +170,8 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 2.35rem;
-	height: 2.35rem;
+	width: var(--meh-marker-size);
+	height: var(--meh-marker-size);
 	border-radius: 9999px;
 	border: 2px solid var(--meh-badge-border);
 	font-size: 0.875rem;
@@ -203,8 +205,8 @@
 
 .meh-stepper__stage.is-complete {
 
-	&::before {
-		border-inline-start-color: var(--meh-accent);
+	.meh-stepper__connector {
+		background: var(--meh-accent);
 	}
 
 	.meh-stepper__number {
@@ -311,7 +313,8 @@
 	line-height: 1.5;
 }
 
-/* Without scripting, the server-rendered headings and content stay readable. */
+/* Connectors only belong to the enhanced layout. */
+.meh-stepper__connector,
 .meh-stepper__show-all,
 .meh-stepper__grid:not(.is-ready) .screen-reader-text {
 	display: none;
@@ -335,6 +338,22 @@
 	:where(.meh-stepper__grid.is-ready, .meh-stepper__grid:not(:target)) {
 		position: relative;
 
+		.meh-stepper__connector {
+			display: block;
+			position: absolute;
+			background: var(--meh-border);
+			pointer-events: none;
+		}
+
+		.meh-stepper__progress {
+			display: block;
+			width: 100%;
+			height: 100%;
+			background: var(--meh-accent);
+			transform: scaleY(0);
+			transform-origin: top;
+		}
+
 		/* Reserve each description’s intrinsic height, even when inactive. */
 		.meh-stepper__stage:not(.is-active) .meh-stepper__description {
 			visibility: hidden;
@@ -356,6 +375,7 @@
 		/* One fixed row of controls above a shared copy and image slot. */
 		@container meh-stepper (width < 52rem) {
 
+			--meh-marker-size: min(2.35rem, 94%);
 			display: grid;
 			grid-template-columns: repeat(var(--meh-stage-count), minmax(0, 1fr));
 
@@ -365,16 +385,34 @@
 
 			.meh-stepper__stage-heading {
 				grid-row: 1;
+				position: relative;
+			}
+
+			/* Each heading occupies one equally sized column. */
+			.meh-stepper__connector {
+				inset-inline-start: calc(50% + var(--meh-marker-size) / 2);
+				inset-block-start: calc(50% - var(--meh-connector-width) / 2);
+				width: calc(100% - var(--meh-marker-size));
+				height: var(--meh-connector-width);
+			}
+
+			.meh-stepper__progress {
+				transform: scaleX(0);
+				transform-origin: left;
+
+				&:dir(rtl) {
+					transform-origin: right;
+				}
 			}
 
 			.meh-stepper__trigger {
+				align-items: center;
 				justify-content: center;
 				min-height: 44px;
 				position: relative;
 			}
 
 			.meh-stepper__number {
-				width: min(2.35rem, 94%);
 				height: auto;
 				aspect-ratio: 1;
 			}
@@ -425,21 +463,14 @@
 				grid-column: 1;
 				padding-block: 0.5rem;
 				align-self: stretch;
+			}
 
-				/* Continuous vertical spine connecting each badge to the next. */
-				&::before {
-					content: "";
-					position: absolute;
-					inset-inline-start: calc(0.25rem + 1.175rem - 1px);
-					inset-block-start: 3.1rem;
-					inset-block-end: -0.75rem;
-					border-inline-start: 2px solid var(--meh-border);
-					pointer-events: none;
-				}
-
-				&:not(:has(~ .meh-stepper__stage))::before {
-					display: none;
-				}
+			/* The stage and trigger add 0.5rem and 0.25rem above each badge. */
+			.meh-stepper__connector {
+				inset-inline-start: calc(0.25rem + (var(--meh-marker-size) - var(--meh-connector-width)) / 2);
+				inset-block-start: calc(0.75rem + var(--meh-marker-size));
+				inset-block-end: -0.75rem;
+				width: var(--meh-connector-width);
 			}
 
 			.meh-stepper__media {
@@ -469,44 +500,6 @@
 	}
 }
 
-.meh-stepper__track {
-	display: none;
-	max-width: 12rem;
-	height: 4px;
-	border-radius: 2px;
-	overflow: hidden;
-	background: var(--meh-border);
-}
-
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-
-	.meh-stepper__track {
-		display: block;
-		margin-block-end: 1.25rem;
-		visibility: hidden;
-
-		&.is-ready:not(.is-stopped) {
-			visibility: visible;
-		}
-	}
-
-	.meh-stepper__header:has(+ .meh-stepper__track) {
-		margin-block-end: 1.25rem;
-	}
-}
-
-.meh-stepper__progress {
-	display: block;
-	height: 100%;
-	background: var(--meh-accent);
-	transform-origin: left;
-	transform: scaleX(0);
-
-	&:dir(rtl) {
-		transform-origin: right;
-	}
-}
-
 @media (hover: hover) {
 
 	.meh-stepper__grid.is-ready .meh-stepper__trigger:hover {
@@ -526,6 +519,10 @@
 /* Respect prefers-reduced-motion: remove all transitions and movement. */
 @media (prefers-reduced-motion: reduce) {
 
+	.meh-stepper__progress {
+		display: none;
+	}
+
 	.meh-stepper__trigger,
 	.meh-stepper__number,
 	.meh-stepper__media,
@@ -538,9 +535,15 @@
 /* Windows High Contrast / Forced Colors support. */
 @media (forced-colors: active) {
 
-	.meh-stepper__progress {
+	.meh-stepper__connector {
 		forced-color-adjust: none;
+		background: GrayText;
+	}
+
+	.meh-stepper__stage.is-complete .meh-stepper__connector,
+	.meh-stepper__progress {
 		background: Highlight;
+		outline: 1px solid Highlight;
 	}
 
 	.meh-stepper__number {
