@@ -226,6 +226,9 @@ test.describe( 'Customer Journey Stepper', () => {
 
 			await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 			await autoplayStepper.scrollIntoViewIfNeeded();
+			await expect(
+				autoplayStepper.locator( '.meh-stepper__progress' )
+			).toBeHidden();
 			const { autoplayInterval } = JSON.parse(
 				await autoplayStepper.getAttribute( 'data-wp-context' )
 			);
@@ -276,4 +279,31 @@ test.describe( 'Customer Journey Stepper', () => {
 			}
 		} );
 	} );
+} );
+
+test( 'autoplay progress stops when a stage is selected from the keyboard', async ( {
+	page,
+} ) => {
+	await page.goto( DEMO_PATH );
+	const roots = page.locator( '.wp-block-meh-journey-stepper' );
+	await expect(
+		roots.first().locator( '.meh-stepper__progress' )
+	).toHaveCount( 0 );
+	const root = roots.nth( 1 );
+	const { total } = JSON.parse(
+		await root.getAttribute( 'data-wp-context' )
+	);
+	await root.evaluate( ( el ) =>
+		window.scrollBy( 0, el.getBoundingClientRect().top - 24 )
+	);
+	const progress = root.locator( '.meh-stepper__progress' );
+	const isRunning = () =>
+		progress.evaluate( ( el ) => el.getAnimations().length );
+	await expect.poll( isRunning ).toBe( 1 );
+	await expect( root.getByRole( 'button' ) ).toHaveCount( total );
+	const first = root.locator( '.meh-stepper__trigger' ).first();
+	await first.press( 'Space' );
+	await expect( progress ).toBeHidden();
+	await first.blur();
+	await expect.poll( isRunning ).toBe( 0 );
 } );

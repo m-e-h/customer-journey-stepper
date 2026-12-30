@@ -458,6 +458,44 @@
 	}
 }
 
+.meh-stepper__track {
+	display: none;
+	max-width: 12rem;
+	height: 4px;
+	border-radius: 2px;
+	overflow: hidden;
+	background: var(--meh-border);
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+
+	.meh-stepper__track {
+		display: block;
+		margin-block-end: 1.25rem;
+		visibility: hidden;
+
+		&.is-ready:not(.is-stopped) {
+			visibility: visible;
+		}
+	}
+
+	.meh-stepper__header:has(+ .meh-stepper__track) {
+		margin-block-end: 1.25rem;
+	}
+}
+
+.meh-stepper__progress {
+	display: block;
+	height: 100%;
+	background: var(--meh-accent);
+	transform-origin: left;
+	transform: scaleX(0);
+
+	&:dir(rtl) {
+		transform-origin: right;
+	}
+}
+
 /* Respect prefers-reduced-motion: remove all transitions and movement. */
 @media (prefers-reduced-motion: reduce) {
 
@@ -472,6 +510,11 @@
 
 /* Windows High Contrast / Forced Colors support. */
 @media (forced-colors: active) {
+
+	.meh-stepper__progress {
+		forced-color-adjust: none;
+		background: Highlight;
+	}
 
 	.meh-stepper__number {
 		border: 2px solid CanvasText;

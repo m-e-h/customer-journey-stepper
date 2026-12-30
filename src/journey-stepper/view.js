@@ -192,6 +192,15 @@ const { state } = store( 'meh/journey-stepper', {
 				Math.min( MAX_INTERVAL_MS, rawInterval )
 			);
 
+			// A fresh interval always owns exactly one compositor animation.
+			const bar = getElement().ref.querySelector(
+				'.meh-stepper__progress'
+			);
+			const progress = bar?.animate?.(
+				[ { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' } ],
+				{ duration: interval, fill: 'forwards' }
+			);
+
 			const timer = window.setTimeout(
 				withScope( () => {
 					context.activeIndex = ( currentIndex + 1 ) % context.total;
@@ -199,7 +208,10 @@ const { state } = store( 'meh/journey-stepper', {
 				interval
 			);
 
-			return () => window.clearTimeout( timer );
+			return () => {
+				window.clearTimeout( timer );
+				progress?.cancel();
+			};
 		},
 	},
 } );
