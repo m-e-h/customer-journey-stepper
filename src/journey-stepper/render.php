@@ -123,18 +123,6 @@ $root_context = array(
 	'reducedMotion'    => false,
 );
 
-$wrapper_attributes = get_block_wrapper_attributes(
-	array(
-		'data-wp-interactive'      => 'meh/journey-stepper',
-		'data-wp-init'             => 'callbacks.init',
-		'data-wp-watch---autoplay' => 'callbacks.manageAutoplay',
-		'data-wp-on--mouseenter'   => 'actions.updateHover',
-		'data-wp-on--mouseleave'   => 'actions.updateHover',
-		'data-wp-on--focusin'      => 'actions.updateFocus',
-		'data-wp-on--focusout'     => 'actions.updateFocus',
-	)
-);
-
 // Restrict inline RichText markup inside headings/buttons and descriptions.
 $allowed_heading_html = array(
 	'strong' => array(),
@@ -162,13 +150,28 @@ $allowed_copy_html = array_merge(
 
 $safe_heading = wp_kses( $heading, $allowed_heading_html );
 $safe_intro   = wp_kses( $intro, $allowed_copy_html );
+
+$wrapper     = array(
+	'data-wp-interactive'      => 'meh/journey-stepper',
+	'data-wp-init'             => 'callbacks.init',
+	'data-wp-watch---autoplay' => 'callbacks.manageAutoplay',
+	'data-wp-on--mouseenter'   => 'actions.updateHover',
+	'data-wp-on--mouseleave'   => 'actions.updateHover',
+	'data-wp-on--focusin'      => 'actions.updateFocus',
+	'data-wp-on--focusout'     => 'actions.updateFocus',
+);
+$has_heading = '' !== trim( wp_strip_all_tags( $safe_heading ) );
+if ( $has_heading ) {
+	$wrapper['aria-labelledby'] = $instance_id . '-title';
+}
+$wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 ?>
 <section <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo wp_interactivity_data_wp_context( $root_context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 	<div class="meh-stepper__inner">
-		<?php if ( '' !== trim( $safe_heading ) || '' !== trim( $safe_intro ) ) : ?>
+		<?php if ( $has_heading || '' !== trim( $safe_intro ) ) : ?>
 			<header class="meh-stepper__header">
-				<?php if ( '' !== trim( $safe_heading ) ) : ?>
-					<<?php echo esc_attr( $heading_tag ); ?> class="meh-stepper__heading">
+				<?php if ( $has_heading ) : ?>
+					<<?php echo esc_attr( $heading_tag ); ?> class="meh-stepper__heading" id="<?php echo esc_attr( $wrapper['aria-labelledby'] ); ?>">
 						<?php echo wp_kses( $safe_heading, $allowed_heading_html ); ?>
 					</<?php echo esc_attr( $heading_tag ); ?>>
 				<?php endif; ?>

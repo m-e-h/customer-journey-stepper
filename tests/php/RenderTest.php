@@ -188,8 +188,10 @@ final class RenderTest extends TestCase {
 		$first_ids  = $first_matches[1];
 		$second_ids = $second_matches[1];
 
-		$this->assertCount( 9, $first_ids );
-		$this->assertCount( 9, $second_ids );
+		$this->assertStringContainsString( 'aria-labelledby="' . $first_ids[0] . '"', $first_html );
+		$this->assertStringContainsString( 'aria-labelledby="' . $second_ids[0] . '"', $second_html );
+		$this->assertCount( 10, $first_ids );
+		$this->assertCount( 10, $second_ids );
 		$this->assertSame( array(), array_intersect( $first_ids, $second_ids ) );
 		$this->assertMatchesRegularExpression( '/aria-controls="meh-stepper-\d+-desc-0 meh-stepper-\d+-panel-0"/', $first_html );
 	}
@@ -342,7 +344,7 @@ final class RenderTest extends TestCase {
 			)
 		);
 
-		$this->assertStringContainsString( '<h3 class="meh-stepper__heading">', $html );
+		$this->assertStringContainsString( '<h3 class="meh-stepper__heading" id="', $html );
 		$this->assertStringContainsString( '<h4 class="meh-stepper__stage-heading">', $html );
 
 		$clamped_html = $this->render_stepper(
@@ -358,7 +360,7 @@ final class RenderTest extends TestCase {
 			)
 		);
 
-		$this->assertStringContainsString( '<h2 class="meh-stepper__heading">', $clamped_html );
+		$this->assertStringContainsString( '<h2 class="meh-stepper__heading" id="', $clamped_html );
 		$this->assertStringContainsString( '<h3 class="meh-stepper__stage-heading">', $clamped_html );
 	}
 }
