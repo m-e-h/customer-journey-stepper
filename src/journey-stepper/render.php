@@ -262,6 +262,7 @@ $safe_intro   = wp_kses( $intro, $allowed_copy_html );
 						data-wp-bind--hidden="!state.isActive"
 						<?php echo $is_active ? '' : 'hidden'; ?>
 					>
+						<span class="meh-stepper__compact-label" aria-hidden="true"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span>
 						<?php if ( '' !== trim( $safe_desc ) ) : ?>
 							<p><?php echo wp_kses( $safe_desc, $allowed_copy_html ); ?></p>
 						<?php endif; ?>

@@ -81,6 +81,7 @@
 }
 
 .meh-stepper__inner {
+	container: meh-stepper / inline-size;
 	max-width: var(--wp--style--global--wide-size, 75rem);
 	margin-inline: auto;
 }
@@ -246,6 +247,10 @@
 	}
 }
 
+.meh-stepper__compact-label {
+	display: none;
+}
+
 /* Media panel: fixed 4:3 aspect ratio prevents CLS on stage switches. */
 .meh-stepper__media {
 	position: relative;
@@ -299,16 +304,75 @@
 /* Progressive enhancement: hide inactive details/media only with JS. */
 @media (scripting: enabled) {
 
-	.meh-stepper__description[hidden] {
-		display: none;
+	/* Reserve each description’s intrinsic height, even when inactive. */
+	.meh-stepper__grid .meh-stepper__description[hidden] {
+		display: block;
+		visibility: hidden;
 	}
 
 	.meh-stepper__media:not(.is-active) {
 		display: none;
 	}
 
-	/* Wide viewports (>= 60rem): 2-column CSS Grid with overlapping media. */
-	@media (min-width: 60rem) {
+	/* One fixed row of controls above a shared copy and image slot. */
+	@container meh-stepper (width < 52rem) {
+
+		.meh-stepper__grid {
+			display: grid;
+			grid-template-columns: repeat(var(--meh-stage-count), minmax(0, 1fr));
+
+			.meh-stepper__stage {
+				display: contents;
+			}
+
+			.meh-stepper__stage-heading {
+				grid-row: 1;
+			}
+
+			.meh-stepper__trigger {
+				justify-content: center;
+				min-height: 44px;
+				position: relative;
+			}
+
+			.meh-stepper__number {
+				width: min(2.35rem, 94%);
+				height: auto;
+				aspect-ratio: 1;
+			}
+
+			.meh-stepper__label {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+
+			.meh-stepper__description {
+				grid-area: 2 / 1 / 3 / -1;
+				padding-inline-start: 0;
+				margin-block-start: 1rem;
+			}
+
+			.meh-stepper__compact-label {
+				display: block;
+				margin-block-end: 0.5rem;
+				font-size: var(--meh-label-size);
+				line-height: 1.3;
+				font-weight: 600;
+				color: var(--meh-accent);
+			}
+
+			.meh-stepper__media {
+				grid-area: 3 / 1 / 4 / -1;
+				margin-block: 1rem 0;
+			}
+		}
+	}
+
+	@container meh-stepper (width >= 52rem) {
 
 		.meh-stepper__grid {
 			display: grid;
@@ -319,6 +383,7 @@
 
 		.meh-stepper__stage {
 			grid-column: 1;
+			padding-block: 0.5rem;
 			align-self: stretch;
 
 			/* Continuous vertical spine connecting each badge to the next. */
@@ -326,8 +391,8 @@
 				content: "";
 				position: absolute;
 				inset-inline-start: calc(0.25rem + 1.175rem - 1px);
-				inset-block-start: 3.725rem;
-				inset-block-end: -1.375rem;
+				inset-block-start: 3.1rem;
+				inset-block-end: -0.75rem;
 				border-inline-start: 2px solid var(--meh-border);
 				pointer-events: none;
 			}
@@ -340,7 +405,7 @@
 		.meh-stepper__media {
 			grid-column: 2;
 			grid-row: 1 / calc(var(--meh-stage-count, 4) + 1);
-			align-self: start;
+			align-self: center;
 			margin-block: 0;
 			display: block;
 			opacity: 0;
