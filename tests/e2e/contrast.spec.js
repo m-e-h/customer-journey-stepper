@@ -170,3 +170,79 @@ test( 'custom color and typography block supports adapt cleanly without breaking
 		);
 	}
 } );
+
+test( 'background-only and text-only block support overrides preserve variation contrast', async ( {
+	page,
+} ) => {
+	await page.goto(
+		process.env.STEPPER_DEMO_PATH || '/journey-stepper-demo/'
+	);
+
+	const cases = [
+		{
+			index: 0, // Dark variation
+			className: 'has-background',
+			styleProp: 'backgroundColor',
+			value: '#111111',
+			expectedColor: 'rgb(248, 250, 252)',
+		},
+		{
+			index: 1, // Light variation
+			className: 'has-background',
+			styleProp: 'backgroundColor',
+			value: '#fef3c7',
+			expectedColor: 'rgb(15, 23, 42)',
+		},
+		{
+			index: 0, // Dark variation
+			className: 'has-text-color',
+			styleProp: 'color',
+			value: '#fde68a',
+			expectedColor: 'rgb(253, 230, 138)',
+		},
+		{
+			index: 1, // Light variation
+			className: 'has-text-color',
+			styleProp: 'color',
+			value: '#312e81',
+			expectedColor: 'rgb(49, 46, 129)',
+		},
+	];
+
+	for ( const scenario of cases ) {
+		const root = page
+			.locator( '.wp-block-meh-journey-stepper' )
+			.nth( scenario.index );
+		await root.locator( '.meh-stepper__trigger' ).nth( 1 ).press( 'Enter' );
+
+		const result = await root.evaluate(
+			( el, { className, styleProp, value } ) => {
+				el.classList.remove( 'has-background', 'has-text-color' );
+				el.style.backgroundColor = '';
+				el.style.color = '';
+				el.classList.add( className );
+				el.style[ styleProp ] = value;
+
+				const rootStyle = window.getComputedStyle( el );
+				return {
+					bg: rootStyle.backgroundColor,
+					color: rootStyle.color,
+					text: Array.from(
+						el.querySelectorAll(
+							'.meh-stepper__heading,.meh-stepper__intro,.meh-stepper__label,.is-active .meh-stepper__description,.meh-stepper__number'
+						),
+						( item ) => window.getComputedStyle( item ).color
+					),
+				};
+			},
+			scenario
+		);
+
+		expect( result.color ).toBe( scenario.expectedColor );
+		for ( const color of result.text ) {
+			expect( contrast( color, result.bg ) ).toBeGreaterThanOrEqual(
+				4.5
+			);
+		}
+	}
+} );

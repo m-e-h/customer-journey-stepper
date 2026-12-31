@@ -64,9 +64,14 @@
 }
 
 /* Adapt internal tokens when custom background or text colors are chosen via
- * Block Supports so contrast and visual hierarchy stay intact on any swatch. */
-.wp-block-meh-journey-stepper:is(.has-background, .has-text-color) {
+ * Block Supports so contrast and visual hierarchy stay intact on any swatch.
+ * Keep `--meh-fg` intact until `.has-text-color` is present so background-only
+ * picks preserve the variation foreground instead of inheriting body color. */
+.wp-block-meh-journey-stepper.has-text-color {
 	--meh-fg: currentcolor;
+}
+
+.wp-block-meh-journey-stepper:is(.has-background, .has-text-color) {
 	--meh-muted: currentcolor;
 	--meh-upcoming: currentcolor;
 	--meh-accent: currentcolor;
