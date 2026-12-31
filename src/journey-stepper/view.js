@@ -256,9 +256,16 @@ const { state } = store( 'meh/journey-stepper', {
 
 	callbacks: {
 		init() {
-			const context = getContext();
 			const { ref } = getElement();
 			const inner = ref.querySelector( '.meh-stepper__inner' );
+
+			// Leave the static fallback untouched if the pending window already
+			// expired or CSP prevented the bootstrap from running.
+			if ( ! inner?.hasAttribute( 'data-meh-pending' ) ) {
+				return;
+			}
+
+			const context = getContext();
 			const grid = ref.querySelector( '.meh-stepper__grid' );
 
 			const updateLayout = withScope( () => {

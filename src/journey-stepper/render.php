@@ -203,6 +203,23 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 			</header>
 		<?php endif; ?>
 
+		<?php
+		wp_print_inline_script_tag(
+			<<<'JS'
+(() => {
+	const inner = document.currentScript?.parentElement;
+	if ( ! inner ) {
+		return;
+	}
+	const finish = () => inner.removeAttribute( 'data-meh-pending' );
+	window.addEventListener( 'load', () => window.setTimeout( finish, 500 ), { once: true } );
+	window.setTimeout( finish, 10000 );
+	inner.setAttribute( 'data-meh-pending', '' );
+})();
+JS
+		);
+		?>
+
 		<div
 			class="meh-stepper__grid"
 			data-wp-class--is-ready="context.ready"

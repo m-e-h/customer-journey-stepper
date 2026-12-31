@@ -312,20 +312,41 @@ final class RenderTest extends TestCase {
 			)
 		);
 
-		$this->assertStringNotContainsString( '<script', $html );
+		$expected_bootstrap = <<<'JS'
+(() => {
+	const inner = document.currentScript?.parentElement;
+	if ( ! inner ) {
+		return;
+	}
+	const finish = () => inner.removeAttribute( 'data-meh-pending' );
+	window.addEventListener( 'load', () => window.setTimeout( finish, 500 ), { once: true } );
+	window.setTimeout( finish, 10000 );
+	inner.setAttribute( 'data-meh-pending', '' );
+})();
+JS;
+
+		$this->assertStringNotContainsString( 'alert("xss")', $html );
 		$this->assertStringNotContainsString( 'onerror=', $html );
 		$this->assertStringNotContainsString( 'onclick=', $html );
 		$this->assertStringNotContainsString( 'javascript:', $html );
 		$this->assertStringContainsString( 'alt="&quot; onmouseover=&quot;alert(2)&quot; data-evil=&quot;1"', $html );
 		$this->assertStringContainsString( 'Safe Text', $html );
 
-		// Parse rendered DOM to confirm no element received an injected event handler attribute.
+		// Parse rendered DOM to verify only the single trusted bootstrap script exists
+		// and no element received an injected event handler attribute.
 		$dom = new DOMDocument();
 		libxml_use_internal_errors( true );
 		$dom->loadHTML( '<?xml encoding="utf-8" ?>' . $html );
 		libxml_clear_errors();
 
-		$xpath = new DOMXPath( $dom );
+		$xpath   = new DOMXPath( $dom );
+		$scripts = $xpath->query( '//script' );
+		$this->assertSame( 1, $scripts ? $scripts->length : 0 );
+		$bootstrap = $scripts->item( 0 );
+		$this->assertFalse( $bootstrap->hasAttribute( 'src' ) );
+		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		$this->assertSame( $expected_bootstrap, trim( $bootstrap->textContent ) );
+
 		$nodes = $xpath->query( '//@*[starts-with(name(), "on") or name()="data-evil"]' );
 		$this->assertSame( 0, $nodes ? $nodes->length : 0 );
 	}

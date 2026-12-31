@@ -454,6 +454,133 @@ test.describe( 'Customer Journey Stepper', () => {
 			}
 		} );
 	} );
+
+	test.describe( 'failed or delayed script recovery', () => {
+		for ( const width of [ 1280, 390 ] ) {
+			test( `reveals all stages when view.js fails to download at ${ width }px`, async ( {
+				page,
+			} ) => {
+				await page.setViewportSize( { width, height: 900 } );
+				await page.route( '**/journey-stepper/view.js*', ( route ) =>
+					route.abort( 'failed' )
+				);
+				await page.goto( DEMO_PATH );
+
+				const stepper = page
+					.locator( '.wp-block-meh-journey-stepper' )
+					.first();
+				const inner = stepper.locator( '.meh-stepper__inner' );
+				const grid = stepper.locator( '.meh-stepper__grid' );
+				const triggers = stepper.locator( '.meh-stepper__trigger' );
+				const descriptions = stepper.locator(
+					'.meh-stepper__description'
+				);
+				const mediaPanels = stepper.locator( '.meh-stepper__media' );
+
+				// After load + 500ms grace period, the pending attribute clears
+				// and all four stages become readable in document order.
+				await expect( inner ).not.toHaveAttribute(
+					'data-meh-pending',
+					/.*/,
+					{ timeout: 5000 }
+				);
+				await expect( grid ).not.toHaveClass( /\bis-ready\b/ );
+
+				for ( let i = 0; i < 4; i++ ) {
+					await expect( triggers.nth( i ) ).toBeDisabled();
+					await expect( triggers.nth( i ) ).not.toHaveAttribute(
+						'aria-expanded',
+						/.+/
+					);
+					await expect( descriptions.nth( i ) ).toBeVisible();
+					await expect( descriptions.nth( i ) ).not.toHaveAttribute(
+						'inert'
+					);
+					await expect( mediaPanels.nth( i ) ).toBeVisible();
+				}
+			} );
+		}
+
+		test( 'preserves the compact layout while view.js is delayed and hydrates cleanly', async ( {
+			page,
+		} ) => {
+			await page.setViewportSize( { width: 1280, height: 900 } );
+			let release;
+			const gate = new Promise( ( resolve ) => {
+				release = resolve;
+			} );
+			await page.route(
+				'**/journey-stepper/view.js*',
+				async ( route ) => {
+					await gate;
+					await route.continue();
+				}
+			);
+
+			await page.goto( DEMO_PATH, { waitUntil: 'commit' } );
+			const stepper = page
+				.locator( '.wp-block-meh-journey-stepper' )
+				.first();
+			const inner = stepper.locator( '.meh-stepper__inner' );
+			const grid = stepper.locator( '.meh-stepper__grid' );
+			const descriptions = stepper.locator( '.meh-stepper__description' );
+
+			await expect( inner ).toHaveAttribute( 'data-meh-pending', '' );
+			await expect( grid ).not.toHaveClass( /\bis-ready\b/ );
+			await expect( descriptions.nth( 0 ) ).toBeVisible();
+			await expect( descriptions.nth( 1 ) ).toBeHidden();
+
+			await page.waitForTimeout( 1100 );
+			await expect( inner ).toHaveAttribute( 'data-meh-pending', '' );
+
+			release();
+			await expect( grid ).toHaveClass( /\bis-ready\b/ );
+			await expect(
+				stepper.locator( '.meh-stepper__trigger' ).nth( 0 )
+			).toBeEnabled();
+		} );
+
+		test( 'leaves fallback content expanded if view.js arrives after pending expires', async ( {
+			page,
+		} ) => {
+			await page.setViewportSize( { width: 1280, height: 900 } );
+			let release;
+			const gate = new Promise( ( resolve ) => {
+				release = resolve;
+			} );
+			await page.route(
+				'**/journey-stepper/view.js*',
+				async ( route ) => {
+					await gate;
+					await route.continue();
+				}
+			);
+
+			await page.goto( DEMO_PATH, { waitUntil: 'commit' } );
+			const stepper = page
+				.locator( '.wp-block-meh-journey-stepper' )
+				.first();
+			const inner = stepper.locator( '.meh-stepper__inner' );
+			const grid = stepper.locator( '.meh-stepper__grid' );
+			const descriptions = stepper.locator( '.meh-stepper__description' );
+
+			await expect( inner ).toHaveAttribute( 'data-meh-pending', '' );
+			// Simulate the pending ceiling expiring before a stalled module returns.
+			await inner.evaluate( ( el ) =>
+				el.removeAttribute( 'data-meh-pending' )
+			);
+			await expect( descriptions.nth( 1 ) ).toBeVisible();
+
+			release();
+			await page.waitForLoadState( 'networkidle' );
+			await page.waitForTimeout( 300 );
+
+			await expect( grid ).not.toHaveClass( /\bis-ready\b/ );
+			for ( let i = 0; i < 4; i++ ) {
+				await expect( descriptions.nth( i ) ).toBeVisible();
+			}
+		} );
+	} );
 } );
 
 test( 'autoplay progress stops when a stage is selected from the keyboard', async ( {

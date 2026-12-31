@@ -183,6 +183,31 @@ if ( ! function_exists( 'wp_get_attachment_image' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_print_inline_script_tag' ) ) {
+	/**
+	 * Stub inline script tag printer.
+	 *
+	 * @param string $data       Inline JavaScript code.
+	 * @param array  $attributes Optional script tag attributes.
+	 * @return void
+	 */
+	function wp_print_inline_script_tag( $data, $attributes = array() ) {
+		$parts = array();
+
+		foreach ( $attributes as $key => $value ) {
+			if ( true === $value ) {
+				$parts[] = esc_attr( $key );
+			} elseif ( false !== $value && null !== $value ) {
+				$parts[] = sprintf( '%s="%s"', esc_attr( $key ), esc_attr( (string) $value ) );
+			}
+		}
+
+		$attr_html = empty( $parts ) ? '' : ' ' . implode( ' ', $parts );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<script' . $attr_html . ">\n" . $data . "\n</script>\n";
+	}
+}
+
 if ( ! function_exists( 'add_action' ) ) {
 	/**
 	 * Allow the plugin entry point to declare hooks without booting WordPress.
