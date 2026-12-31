@@ -194,11 +194,20 @@ for ( const width of [ 390, 1024, 1350 ] ) {
 	} );
 }
 
-for ( const width of [ 900, 960, 1024, 1280 ] ) {
-	test( `delayed view.js hydration causes zero layout shift at ${ width }px`, async ( {
+for ( const { width, lines, stage } of [
+	{ width: 900 },
+	{ width: 960 },
+	{ width: 1024 },
+	{ width: 1280 },
+	{ width: 960, lines: 5, stage: 1 },
+	{ width: 960, lines: 6, stage: 0 },
+	{ width: 1280, lines: 10, stage: 3 },
+] ) {
+	const copy = lines ? ` with ${ lines } lines in stage ${ stage + 1 }` : '';
+	test( `delayed view.js hydration causes zero layout shift at ${ width }px${ copy }`, async ( {
 		page,
 	} ) => {
-		await page.setViewportSize( { width, height: 900 } );
+		await page.setViewportSize( { width, height: 1400 } );
 		let releaseScript;
 		const scriptGate = new Promise( ( resolve ) => {
 			releaseScript = resolve;
@@ -207,6 +216,23 @@ for ( const width of [ 900, 960, 1024, 1280 ] ) {
 			await scriptGate;
 			await route.continue();
 		} );
+
+		if ( lines ) {
+			// Serve the long copy in the first response so the bootstrap measures it.
+			await page.route( DEMO_PATH, async ( route ) => {
+				const response = await route.fetch();
+				const paragraph = new RegExp(
+					`(id="meh-stepper-\\d+-desc-${ stage }"[^>]*>\\s*<p>).*?</p>`,
+					's'
+				);
+				const text = Array( lines ).fill( 'More copy' ).join( '<br>' );
+				const body = ( await response.text() ).replace(
+					paragraph,
+					`$1${ text }</p>`
+				);
+				await route.fulfill( { response, body } );
+			} );
+		}
 
 		await page.goto( DEMO_PATH, { waitUntil: 'commit' } );
 		const sections = page.locator( '.wp-block-meh-journey-stepper' );
@@ -217,6 +243,13 @@ for ( const width of [ 900, 960, 1024, 1280 ] ) {
 			sections.nth( 1 ).locator( '.meh-stepper__grid' )
 		).toBeVisible();
 		await page.evaluate( () => document.fonts.ready );
+		await expect( firstGrid ).not.toHaveClass( /\bis-ready\b/ );
+		if ( lines ) {
+			const paragraph = firstGrid
+				.locator( '.meh-stepper__description p' )
+				.nth( stage );
+			await expect( paragraph.locator( 'br' ) ).toHaveCount( lines - 1 );
+		}
 		await page.waitForTimeout( 150 );
 
 		const measure = () =>
@@ -228,12 +261,25 @@ for ( const width of [ 900, 960, 1024, 1280 ] ) {
 				return {
 					gridHeight: grids[ 0 ].getBoundingClientRect().height,
 					nextSectionTop: blocks[ 1 ].getBoundingClientRect().top,
+					buttonTops: Array.from(
+						grids[ 0 ].querySelectorAll( '.meh-stepper__trigger' ),
+						( button ) => button.getBoundingClientRect().top
+					),
 				};
 			} );
 
 		const before = await measure();
-		await page.evaluate( () => {
+		await firstGrid.evaluate( ( grid ) => {
 			window.__mehHydrationShifts = [];
+			grid.addEventListener( 'transitionrun', ( event ) => {
+				if (
+					event.target.matches(
+						'.meh-stepper__connector, .meh-stepper__stage'
+					)
+				) {
+					window.__mehHydrationShifts.push( event.target.className );
+				}
+			} );
 			new window.PerformanceObserver( ( list ) => {
 				for ( const entry of list.getEntries() ) {
 					if ( ! entry.hadRecentInput ) {
@@ -256,6 +302,7 @@ for ( const width of [ 900, 960, 1024, 1280 ] ) {
 		expect(
 			Math.abs( after.nextSectionTop - before.nextSectionTop )
 		).toBeLessThan( 1 );
+		expect( after.buttonTops ).toEqual( before.buttonTops );
 		expect( shifts ).toEqual( [] );
 	} );
 }

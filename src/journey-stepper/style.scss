@@ -223,8 +223,7 @@
  * no-JS and fallback views render every stage at full foreground contrast. */
 :where(
 	.meh-stepper-editor,
-	[data-meh-pending] > .meh-stepper__grid,
-	.meh-stepper__grid.is-ready
+	.meh-stepper__grid:is([data-meh-pending] > *, .is-ready)
 ) {
 
 	.meh-stepper__stage.is-upcoming {
@@ -354,10 +353,7 @@
 	opacity: 1;
 }
 
-:where(
-	[data-meh-pending] > .meh-stepper__grid,
-	.meh-stepper__grid.is-ready
-) {
+:where(.meh-stepper__grid:is([data-meh-pending] > *, .is-ready)) {
 	--meh-layout: stacked;
 	position: relative;
 
@@ -490,9 +486,22 @@
 			transform-origin: top;
 		}
 
-		/* Keep a consistent line length across fallback and theme fonts. */
+		/* Before connector scales are measured, draw the actual first gap
+		 * and compact remaining gaps even if a hidden description is long. */
+		&:not(.is-ready) .meh-stepper__connector {
+			height: calc(100% - var(--meh-marker-size));
+			transform: none;
+		}
+
+		&:not(.is-ready) .meh-stepper__stage.is-active .meh-stepper__connector {
+			height: calc(100% - var(--meh-marker-size) + var(--meh-active-offset, var(--meh-desc-reserve)));
+		}
+
+		/* The absolute wrapper includes this gap in its measured height.
+		 * Empty descriptions have no paragraph and need no gap. */
 		.meh-stepper__description p {
 			max-inline-size: 38ch;
+			margin-block-end: 1rem;
 		}
 
 		.meh-stepper__media {
@@ -501,10 +510,24 @@
 			align-self: start;
 			margin-block: 0;
 		}
+	}
 
-		/* Gate all desktop transitions behind reduced-motion opt-in and
-		 * restrict animated properties to transform and opacity only. */
-		@media (prefers-reduced-motion: no-preference) {
+	@container meh-stepper (52rem <= width < 64rem) {
+		--meh-desc-reserve: 5lh;
+
+		.meh-stepper__description p {
+			max-inline-size: 30ch;
+		}
+	}
+}
+
+/* Keep the initial connector measurement still. Only subsequent stage
+ * changes animate, and only on desktop with motion enabled. */
+@media (prefers-reduced-motion: no-preference) {
+
+	@container meh-stepper (width >= 52rem) {
+
+		.meh-stepper__grid.is-ready {
 
 			.meh-stepper__description {
 				transform: translateY(-0.375rem);
@@ -514,47 +537,34 @@
 				transform: translateY(0);
 			}
 
-			&.is-ready {
-
-				.meh-stepper__stage {
-					transition: transform var(--meh-stage-ease);
-				}
-
-				.meh-stepper__connector {
-					transition: transform var(--meh-stage-ease);
-				}
-
-				.meh-stepper__description {
-					transition: opacity 0.2s ease, transform 0.25s ease;
-				}
-
-				.meh-stepper__stage.is-active .meh-stepper__description {
-					transition:
-						opacity 0.3s ease 0.1s,
-						transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
-				}
-			}
-
 			.meh-stepper__media {
 				transition: opacity 0.35s ease;
 			}
 
-			/* Only the visible panel participates in layout. Native lazy loading
-			 * can then defer hidden images until a visitor selects their stage. */
 			@starting-style {
 
-				&.is-ready .meh-stepper__media.is-active {
+				.meh-stepper__media.is-active {
 					opacity: 0;
 				}
 			}
 		}
-	}
 
-	@container meh-stepper (52rem <= width < 64rem) {
-		--meh-desc-reserve: 5lh;
+		:not([data-meh-pending]) > .meh-stepper__grid.is-ready {
 
-		.meh-stepper__description p {
-			max-inline-size: 30ch;
+			.meh-stepper__stage,
+			.meh-stepper__connector {
+				transition: transform var(--meh-stage-ease);
+			}
+
+			.meh-stepper__description {
+				transition: opacity 0.2s ease, transform 0.25s ease;
+			}
+
+			.meh-stepper__stage.is-active .meh-stepper__description {
+				transition:
+					opacity 0.3s ease 0.1s,
+					transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+			}
 		}
 	}
 }

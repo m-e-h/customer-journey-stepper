@@ -203,23 +203,6 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 			</header>
 		<?php endif; ?>
 
-		<?php
-		wp_print_inline_script_tag(
-			<<<'JS'
-(() => {
-	const inner = document.currentScript?.parentElement;
-	if ( ! inner ) {
-		return;
-	}
-	const finish = () => inner.removeAttribute( 'data-meh-pending' );
-	window.addEventListener( 'load', () => window.setTimeout( finish, 500 ), { once: true } );
-	window.setTimeout( finish, 10000 );
-	inner.setAttribute( 'data-meh-pending', '' );
-})();
-JS
-		);
-		?>
-
 		<div
 			class="meh-stepper__grid"
 			data-wp-class--is-ready="context.ready"
@@ -351,5 +334,35 @@ JS
 				</div>
 			<?php endforeach; ?>
 		</div>
+
+		<?php
+		// Reserve the copy while view.js downloads. A font swap can change
+		// the line count before the module takes over.
+		wp_print_inline_script_tag(
+			<<<'JS'
+(() => {
+	const inner = document.currentScript?.parentElement;
+	const grid = inner?.querySelector( '.meh-stepper__grid' );
+	if ( ! grid ) {
+		return;
+	}
+	const finish = () => inner.removeAttribute( 'data-meh-pending' );
+	window.addEventListener( 'load', () => window.setTimeout( finish, 500 ), { once: true } );
+	window.setTimeout( finish, 10000 );
+	inner.setAttribute( 'data-meh-pending', '' );
+	const reserve = () => {
+		if ( grid.classList.contains( 'is-ready' ) ) {
+			return;
+		}
+		const heights = Array.from( grid.querySelectorAll( '.meh-stepper__description' ), item => item.offsetHeight );
+		grid.style.setProperty( '--meh-desc-max', Math.max( ...heights ) + 'px' );
+		grid.style.setProperty( '--meh-active-offset', heights[ 0 ] + 'px' );
+	};
+	reserve();
+	document.fonts?.ready.then( reserve );
+})();
+JS
+		);
+		?>
 	</div>
 </section>

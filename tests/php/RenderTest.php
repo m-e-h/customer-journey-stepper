@@ -312,19 +312,6 @@ final class RenderTest extends TestCase {
 			)
 		);
 
-		$expected_bootstrap = <<<'JS'
-(() => {
-	const inner = document.currentScript?.parentElement;
-	if ( ! inner ) {
-		return;
-	}
-	const finish = () => inner.removeAttribute( 'data-meh-pending' );
-	window.addEventListener( 'load', () => window.setTimeout( finish, 500 ), { once: true } );
-	window.setTimeout( finish, 10000 );
-	inner.setAttribute( 'data-meh-pending', '' );
-})();
-JS;
-
 		$this->assertStringNotContainsString( 'alert("xss")', $html );
 		$this->assertStringNotContainsString( 'onerror=', $html );
 		$this->assertStringNotContainsString( 'onclick=', $html );
@@ -344,8 +331,13 @@ JS;
 		$this->assertSame( 1, $scripts ? $scripts->length : 0 );
 		$bootstrap = $scripts->item( 0 );
 		$this->assertFalse( $bootstrap->hasAttribute( 'src' ) );
-		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-		$this->assertSame( $expected_bootstrap, trim( $bootstrap->textContent ) );
+		// User content must never affect the inline script, including its CSP hash.
+		$clean = new DOMDocument();
+		$clean->loadHTML( '<?xml encoding="utf-8" ?>' . $this->render_stepper( array(), array( array() ) ) );
+		libxml_clear_errors();
+		$expected = $clean->getElementsByTagName( 'script' )->item( 0 );
+		$this->assertStringContainsString( 'data-meh-pending', $bootstrap->nodeValue ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		$this->assertSame( $expected->nodeValue, $bootstrap->nodeValue ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 
 		$nodes = $xpath->query( '//@*[starts-with(name(), "on") or name()="data-evil"]' );
 		$this->assertSame( 0, $nodes ? $nodes->length : 0 );

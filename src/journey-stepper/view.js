@@ -14,7 +14,6 @@ import {
 
 const MIN_INTERVAL_MS = 2000;
 const MAX_INTERVAL_MS = 15000;
-const DESC_GAP_PX = 16;
 
 // Per-instance playback handles so hover/focus/tab-hide can pause in place
 // and resume from the remaining time without snapping progress back to zero.
@@ -65,10 +64,9 @@ function measureSplitMetrics( grid, activeIndex ) {
 	const metrics = stages.map( ( stage ) => {
 		const desc = stage.querySelector( '.meh-stepper__description' );
 		const badge = stage.querySelector( '.meh-stepper__number' );
-		const descHeight = desc ? desc.offsetHeight : 0;
 		return {
 			stage,
-			offset: descHeight > 0 ? descHeight + DESC_GAP_PX : 0,
+			offset: desc?.offsetHeight ?? 0,
 			compactGap: Math.max(
 				0,
 				stage.offsetHeight - ( badge ? badge.offsetHeight : 0 )
@@ -105,8 +103,7 @@ function updateActiveOffset( grid, activeIndex ) {
 	const desc = stages[ activeIndex ]?.querySelector(
 		'.meh-stepper__description'
 	);
-	const height = desc ? desc.offsetHeight : 0;
-	const offset = height > 0 ? height + DESC_GAP_PX : 0;
+	const offset = desc?.offsetHeight ?? 0;
 	grid.style.setProperty( '--meh-active-offset', `${ offset }px` );
 }
 
@@ -274,6 +271,11 @@ const { state } = store( 'meh/journey-stepper', {
 				if ( wide && grid ) {
 					measureSplitMetrics( grid, context.activeIndex );
 				}
+				// The first post-hydration layout has committed the connector
+				// scales. Subsequent stage changes can animate safely.
+				if ( grid?.classList.contains( 'is-ready' ) ) {
+					inner.removeAttribute( 'data-meh-pending' );
+				}
 			} );
 
 			// Measure before flipping `ready` so initial desktop positions and
@@ -285,6 +287,9 @@ const { state } = store( 'meh/journey-stepper', {
 			if ( window.ResizeObserver && inner ) {
 				resizeObserver = new window.ResizeObserver( updateLayout );
 				resizeObserver.observe( inner );
+				inner
+					.querySelectorAll( '.meh-stepper__description' )
+					.forEach( ( item ) => resizeObserver.observe( item ) );
 			} else {
 				window.addEventListener( 'resize', updateLayout );
 			}

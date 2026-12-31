@@ -70,7 +70,7 @@ Each `<button>` uses `aria-controls` pointing to its description and media regio
 - **Keyboard:** **Enter** and **Space** select a stage. Arrow keys move to the previous or next stage and wrap, flipping `ArrowLeft` and `ArrowRight` in RTL layouts. **Home** and **End** jump to the ends. The keydown handler calls `preventDefault()` synchronously, updates state, and moves focus once the reactive status text and `aria-expanded` commit. Button labels include "Completed step", "Current step", or "Upcoming step", and automatic advances never steal focus or fire live-region announcements.
 - **Visual states and narrow screens:** Completed stages show checkmarks, the active stage gets a filled badge and expanded copy, and upcoming stages use outlined numbers. Below `52rem`, stages stack as a vertical accordion so every stage label stays visible (avoiding hidden-label WCAG 2.5.3 issues on phones and at 200% zoom) and the active image sits right under its own description, matching the narrow editor layout.
 - **Autoplay:** On wide layouts, the vertical line fills from the active badge toward the next one while completed segments stay filled, and the last stage holds for a full interval before wrapping back to stage 01. Hovering the stepper grid (not the outer full-width section margins), focusing inside the block, switching tabs, or scrolling the grid out of view pauses playback in place and holds the progress bar; once clear, it resumes from the remaining time. Narrow containers (`< 52rem`) disable autoplay so expanding accordion rows don't shift the page while someone is reading. Clicking or selecting any stage stops autoplay for that journey until reload, and `prefers-reduced-motion` turns off autoplay and transitions altogether.
-- **No JavaScript and script failures:** Every stage's heading, description, and image render in document order at full foreground contrast, and `aria-expanded` and `inert` stay off until hydration. A small inline bootstrap sets a temporary `data-meh-pending` attribute before the grid parses so normal loads keep the compact initial layout with zero CLS, then clears it if the view module fails or stalls so all four stages remain readable (and a late module won't collapse content out from under a reader). The inline bootstrap contains no user-provided data and is compatible with hash-based Content Security Policies. Sites using nonce-based policies can supply a nonce through WordPress's `wp_inline_script_attributes` filter. If CSP prevents the bootstrap from executing, the stepper retains its fully readable static layout.
+- **No JavaScript and script failures:** Every stage renders in document order. A short inline script after the grid sets `data-meh-pending` while the view module loads. If the module fails or stalls, the marker expires and every stage becomes readable again. A late module leaves that layout alone. If CSP blocks the inline script, all stages stay visible. Sites using a nonce can supply it through WordPress's `wp_inline_script_attributes` filter. Sites using a CSP hash should refresh it when the inline script changes.
 
 ### Styling and layout
 
@@ -80,7 +80,7 @@ Default Dark and Light styles use verified color pairs so a low-contrast theme a
 
 The layout switches from a single-column accordion to two columns at a container width of `52rem`. On wide screens, I wanted inactive stages to stay compact like the editor and glide open smoothly without animating `grid-template-rows` or causing autoplay CLS. To do that, desktop descriptions sit out of flow, upcoming stages slide via `transform: translateY()`, vertical connectors scale in lockstep via `transform: scaleY()`, and a flexible trailing grid track reserves space for the tallest description so the grid and 4:3 media panel never change height.
 
-The trade-off with that approach is that `view.js` has to measure description and stage heights (batched in one read pass before any style writes, then re-checked on `ResizeObserver` and `document.fonts.ready`). Before hydration, desktop reserves `4lh` at `>= 64rem` and `5lh` across intermediate `52rem`–`64rem` widths (scaling with the theme's own line height), and `max()` prevents hydration from shrinking or expanding the trailing track for standard copy. The connector math expects CSS stage vertical padding to stay paired with the measurement offset. It's a bit more JS than a pure CSS `grid-template-rows` transition, but it keeps animations strictly on `transform` and `opacity` and holds CLS at zero across load and autoplay cycles.
+The inline script measures the descriptions once and checks again if fonts finish loading before `view.js` is ready. The tallest description sets the reserved space, while the first description sets the gap to the next button. Only `view.js` watches for resizes. A resize during a slow download can therefore leave the initial measurements out of date until the module loads.
 
 Inactive media panels stay `display: none` so native `loading="lazy"` defers their images until needed, and desktop swaps fade in with `opacity` where `@starting-style` is supported.
 
@@ -88,7 +88,9 @@ Inactive media panels stay `display: none` so native `loading="lazy"` defers the
 
 ### Incremental page weight
 
-Measured on WordPress 7.2 with the Ipsum 1.0 theme on the current production build, comparing an empty control page (same title and template) against the two-stepper demo in fresh browser contexts. Both journeys reuse the same four images. Byte sizes below use `gzip -n -c` for build files and the difference between separately gzipped HTML responses for the document.
+The current view module is 5,470 bytes (2,196 gzipped) and the stylesheet is 14,274 bytes (2,791 gzipped). WordPress inlined the stylesheet on the local Ipsum demo.
+
+The table below records the earlier baseline before the hydration changes. I compared an empty control page (same title and template) against the two-stepper demo in fresh browser contexts on WordPress 7.2 with Ipsum 1.0. Both journeys reuse the same four images. Byte sizes use `gzip -n -c` for build files and the difference between separately gzipped HTML responses for the document.
 
 | Item | Original | Gzip or encoded image |
 | --- | ---: | ---: |
@@ -99,13 +101,15 @@ Measured on WordPress 7.2 with the Ipsum 1.0 theme on the current production bui
 | Additional HTML, **including inline CSS** | 36,504 | 4,947 |
 | First WebP (`768×576`, 1280px and 390px at DPR 1) | 15,564 | 15,564 |
 
-The initial weight increase for two journeys on the page is **57,279 B** raw and **22,623 B gzipped** at both 1280px and 390px. Adding a layout-aware `sizes` attribute lets desktop pick the `768×576` WebP instead of the full `800×600` file. Those totals count the HTML diff, one view module, and one WebP (the CSS is already inlined in the HTML). Ipsum's navigation block already loads the Interactivity API runtime on both pages; on a page that doesn't otherwise use it, allow another 17,345 B gzipped.
+The initial weight increase in that baseline was **57,279 B** raw and **22,623 B gzipped** at both 1280px and 390px. Adding a layout-aware `sizes` attribute lets desktop pick the `768×576` WebP instead of the full `800×600` file. Those totals count the HTML diff, one view module, and one WebP (the CSS is already inlined in the HTML). Ipsum's navigation block already loads the Interactivity API runtime on both pages; on a page that doesn't otherwise use it, allow another 17,345 B gzipped.
 
 Resource Timing showed two extra non-blocking requests on initial load, and the control page loaded no stepper CSS or JS. The first image in each stepper loads eagerly with `sizes` matched to the 7/12 desktop panel, and I leave `fetchpriority` unset at block render time so WordPress core's `wp_filter_content_tags()` decides `fetchpriority="high"` across the whole page. That way a stepper leading the page gets promoted automatically, while one placed below a hero doesn't fight the hero for LCP bandwidth.
 
 ### Load and playback
 
-Lighthouse 13.9.1 against the local Studio site, one cold run per preset on the current build. The LCP element differs between the empty control and demo pages on desktop, so these aren't a head-to-head speed claim.
+Playwright delays `view.js` at 900, 960, 1024, and 1280px and checks the grid height, button positions, following section, and layout-shift entries. Extra cases cover five, six, and ten lines of copy in active and inactive stages.
+
+The earlier Lighthouse 13.9.1 baseline used one cold run per preset on the local Studio site. The LCP element differs between the empty control and demo pages on desktop, so these aren't a head-to-head speed claim.
 
 | Page | Performance | Accessibility | LCP | CLS | TBT |
 | --- | ---: | ---: | ---: | ---: | ---: |
