@@ -61,11 +61,13 @@ $autoplay          = ! empty( $attributes['autoplay'] );
 $autoplay_interval = isset( $attributes['autoplayInterval'] ) ? (int) $attributes['autoplayInterval'] : 5000;
 $autoplay_interval = max( 2000, min( 15000, $autoplay_interval ) );
 
-// Leading comma provides a natural screen-reader pause after the stage label.
+// Status descriptions referenced via aria-describedby on collapsed stages so
+// each trigger keeps a static accessible name without triggering duplicate
+// screen-reader announcements on activation.
 $status_labels = array(
-	'complete' => __( ', Completed step', 'customer-journey-stepper' ),
-	'active'   => __( ', Current step', 'customer-journey-stepper' ),
-	'upcoming' => __( ', Upcoming step', 'customer-journey-stepper' ),
+	'complete' => __( 'Completed step.', 'customer-journey-stepper' ),
+	'active'   => '',
+	'upcoming' => __( 'Upcoming step.', 'customer-journey-stepper' ),
 );
 
 // Seed localized status strings and derived state closures for Interactivity API SSR.
@@ -96,6 +98,26 @@ if ( function_exists( 'wp_interactivity_state' ) ) {
 				}
 				return isset( $context['index'], $context['activeIndex'] )
 					&& (int) $context['index'] === (int) $context['activeIndex'];
+			},
+			'ariaCurrent'        => static function () {
+				$context = wp_interactivity_get_context();
+				if ( empty( $context['ready'] ) ) {
+					return null;
+				}
+				return isset( $context['index'], $context['activeIndex'] )
+					&& (int) $context['index'] === (int) $context['activeIndex']
+					? 'step'
+					: null;
+			},
+			'ariaDescribedBy'    => static function () {
+				$context = wp_interactivity_get_context();
+				if ( empty( $context['ready'] ) ) {
+					return null;
+				}
+				if ( isset( $context['index'], $context['activeIndex'] ) && (int) $context['index'] === (int) $context['activeIndex'] ) {
+					return ! empty( $context['descId'] ) ? $context['descId'] : null;
+				}
+				return ! empty( $context['statusId'] ) ? $context['statusId'] : null;
 			},
 			'isDescriptionInert' => static function () {
 				$context = wp_interactivity_get_context();
@@ -217,6 +239,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 				$media_class = $is_active ? 'meh-stepper__media is-active' : 'meh-stepper__media';
 				$trigger_id  = $instance_id . '-trigger-' . $index;
 				$label_id    = $instance_id . '-label-' . $index;
+				$status_id   = $instance_id . '-status-' . $index;
 				$desc_id     = $instance_id . '-desc-' . $index;
 				$panel_id    = $instance_id . '-panel-' . $index;
 				$controls    = $desc_id . ' ' . $panel_id;
@@ -254,7 +277,14 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 				}
 
 				$image_html    = $media_id > 0 ? wp_get_attachment_image( $media_id, 'large', false, $img_attrs ) : '';
-				$stage_context = wp_interactivity_data_wp_context( array( 'index' => $index ) );
+				$stage_context = wp_interactivity_data_wp_context(
+					array(
+						'index'    => $index,
+						'descId'   => '' !== trim( $safe_desc ) ? $desc_id : '',
+						'statusId' => $status_id,
+					)
+				);
+				$media_context = wp_interactivity_data_wp_context( array( 'index' => $index ) );
 				$status_text   = $is_active ? $status_labels['active'] : $status_labels['upcoming'];
 				?>
 				<div
@@ -272,6 +302,8 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 							id="<?php echo esc_attr( $trigger_id ); ?>"
 							aria-controls="<?php echo esc_attr( $controls ); ?>"
 							data-wp-bind--aria-expanded="state.ariaExpanded"
+							data-wp-bind--aria-current="state.ariaCurrent"
+							data-wp-bind--aria-describedby="state.ariaDescribedBy"
 							data-wp-on--click="actions.selectStage"
 							data-wp-on--keydown="actions.handleKeydown"
 						>
@@ -281,7 +313,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 									<path d="M3.25 8.5 6.5 11.75 12.75 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 								</svg>
 							</span>
-							<span class="meh-stepper__label" id="<?php echo esc_attr( $label_id ); ?>"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span><span class="screen-reader-text" data-wp-text="state.statusText"><?php echo esc_html( $status_text ); ?></span>
+							<span class="meh-stepper__label" id="<?php echo esc_attr( $label_id ); ?>"><?php echo wp_kses( $safe_label, $allowed_heading_html ); ?></span>
 						</button>
 						<?php if ( $index < $stage_count - 1 ) : ?>
 							<span class="meh-stepper__connector" aria-hidden="true">
@@ -291,6 +323,12 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 							</span>
 						<?php endif; ?>
 					</<?php echo esc_attr( $stage_heading_tag ); ?>>
+
+					<span
+						id="<?php echo esc_attr( $status_id ); ?>"
+						hidden
+						data-wp-text="state.statusText"
+					><?php echo esc_html( $status_text ); ?></span>
 
 					<div
 						class="meh-stepper__description"
@@ -308,7 +346,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 					id="<?php echo esc_attr( $panel_id ); ?>"
 					role="region"
 					aria-labelledby="<?php echo esc_attr( $label_id ); ?>"
-					<?php echo $stage_context; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo $media_context; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					data-wp-class--is-active="state.isActive"
 				>
 					<?php if ( '' !== $image_html ) : ?>

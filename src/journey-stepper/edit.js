@@ -275,7 +275,7 @@ export default function Edit( {
 						</Notice>
 					) }
 
-					<header className={ headerClassName }>
+					<div className={ headerClassName }>
 						<RichText
 							tagName={ HeadingTag }
 							className="meh-stepper__heading"
@@ -315,7 +315,7 @@ export default function Edit( {
 								'core/link',
 							] }
 						/>
-					</header>
+					</div>
 
 					<div className="meh-stepper-editor__grid">
 						<div className="meh-stepper-editor__stages-column">

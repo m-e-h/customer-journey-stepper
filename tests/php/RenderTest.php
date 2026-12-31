@@ -177,12 +177,16 @@ final class RenderTest extends TestCase {
 
 		$this->assertStringContainsString( 'aria-labelledby="' . $first_ids[0] . '"', $first_html );
 		$this->assertStringContainsString( 'aria-labelledby="' . $second_ids[0] . '"', $second_html );
-		$this->assertCount( 13, $first_ids );
-		$this->assertCount( 13, $second_ids );
+		$this->assertCount( 16, $first_ids );
+		$this->assertCount( 16, $second_ids );
 		$this->assertSame( array(), array_intersect( $first_ids, $second_ids ) );
 		$this->assertMatchesRegularExpression( '/aria-controls="meh-stepper-\d+-desc-0 meh-stepper-\d+-panel-0"/', $first_html );
 		$this->assertMatchesRegularExpression( '/role="region"\s+aria-labelledby="meh-stepper-\d+-label-0"/', $first_html );
 		$this->assertDoesNotMatchRegularExpression( '/\saria-expanded=/', $first_html );
+		$this->assertDoesNotMatchRegularExpression( '/\saria-current=/', $first_html );
+		$this->assertDoesNotMatchRegularExpression( '/\saria-describedby=/', $first_html );
+		$this->assertStringContainsString( 'data-wp-bind--aria-current="state.ariaCurrent"', $first_html );
+		$this->assertStringContainsString( 'data-wp-bind--aria-describedby="state.ariaDescribedBy"', $first_html );
 		$this->assertStringContainsString( 'data-wp-bind--inert="state.isDescriptionInert"', $first_html );
 		$this->assertDoesNotMatchRegularExpression( '/\sinert(?:=|\s|>)/', $first_html );
 	}
@@ -236,8 +240,7 @@ final class RenderTest extends TestCase {
 
 		$this->assertStringContainsString( 'loading="lazy"', $images[2] );
 		$this->assertStringNotContainsString( 'fetchpriority="high"', $images[2] );
-		$this->assertStringContainsString( ', Current step', $html );
-		$this->assertStringContainsString( ', Upcoming step', $html );
+		$this->assertStringContainsString( 'Upcoming step.', $html );
 	}
 
 	/** A decorative stage deliberately suppresses both possible sources of alt text. */

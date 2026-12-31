@@ -343,8 +343,7 @@
 }
 
 /* Connectors only belong to the enhanced layout. */
-.meh-stepper__connector,
-.meh-stepper__grid:not(.is-ready) .screen-reader-text {
+.meh-stepper__connector {
 	display: none;
 }
 

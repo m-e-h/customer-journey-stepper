@@ -78,6 +78,11 @@ test( 'forced colors preserve the focus ring and three distinct states', async (
 		const triggers = root.locator( '.meh-stepper__trigger' );
 		await triggers.first().press( 'ArrowDown' );
 		await expect( triggers.nth( 1 ) ).toBeFocused();
+		await triggers.nth( 1 ).press( 'Enter' );
+		await expect( triggers.nth( 1 ) ).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
 		await expect( triggers.nth( 1 ) ).toHaveCSS( 'outline-style', 'solid' );
 		await expect( triggers.nth( 1 ) ).toHaveCSS( 'outline-width', '3px' );
 		await expect(

@@ -150,6 +150,25 @@ const { state } = store( 'meh/journey-stepper', {
 			return context.index === context.activeIndex;
 		},
 
+		get ariaCurrent() {
+			const context = getContext();
+			if ( ! context.ready ) {
+				return null;
+			}
+			return context.index === context.activeIndex ? 'step' : null;
+		},
+
+		get ariaDescribedBy() {
+			const context = getContext();
+			if ( ! context.ready ) {
+				return null;
+			}
+			if ( context.index === context.activeIndex ) {
+				return context.descId || null;
+			}
+			return context.statusId || null;
+		},
+
 		get isDescriptionInert() {
 			const context = getContext();
 			return Boolean(
@@ -162,14 +181,14 @@ const { state } = store( 'meh/journey-stepper', {
 			const labels = state.statusLabels || {};
 
 			if ( context.index < context.activeIndex ) {
-				return labels.complete || ', Completed step';
+				return labels.complete || 'Completed step.';
 			}
 
 			if ( context.index === context.activeIndex ) {
-				return labels.active || ', Current step';
+				return labels.active || '';
 			}
 
-			return labels.upcoming || ', Upcoming step';
+			return labels.upcoming || 'Upcoming step.';
 		},
 	},
 
@@ -222,21 +241,17 @@ const { state } = store( 'meh/journey-stepper', {
 			}
 
 			event.preventDefault();
-			context.activeIndex = nextIndex;
-			context.stoppedByUser = true;
 
+			// Follow the WAI-ARIA accordion manual-activation pattern: arrow,
+			// Home, and End keys move focus cleanly between stage triggers
+			// without mutating state, while Enter/Space activates the focused stage.
 			const root = ref?.closest(
 				'[data-wp-interactive="meh/journey-stepper"]'
 			);
-			const triggers = root?.querySelectorAll( '.meh-stepper__trigger' );
-			// Focus after the reactive label and aria-expanded have been committed.
-			window.requestAnimationFrame( () => {
-				if ( ref.ownerDocument.activeElement === ref ) {
-					const nextTrigger = triggers?.[ nextIndex ];
-					nextTrigger?.focus();
-					keepStageInView( nextTrigger );
-				}
-			} );
+			const nextTrigger = root?.querySelectorAll(
+				'.meh-stepper__trigger'
+			)?.[ nextIndex ];
+			nextTrigger?.focus();
 		} ),
 
 		updateHover( event ) {

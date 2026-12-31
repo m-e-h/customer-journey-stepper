@@ -26,25 +26,44 @@ test.describe( 'Customer Journey Stepper', () => {
 		// Initial SSR + hydrated state: stage 0 active, stages 1..3 upcoming.
 		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-upcoming\b/ );
+		await expect( triggers.nth( 0 ) ).toHaveAccessibleName(
+			'Capture and enrich signals'
+		);
 		await expect( triggers.nth( 0 ) ).toHaveAttribute(
 			'aria-expanded',
 			'true'
 		);
 		await expect( triggers.nth( 0 ) ).toHaveAttribute(
+			'aria-current',
+			'step'
+		);
+		await expect( triggers.nth( 0 ) ).toHaveAttribute(
+			'aria-describedby',
+			/-desc-0$/
+		);
+		await expect( triggers.nth( 0 ) ).toHaveAttribute(
 			'aria-controls',
 			/desc-0 .*panel-0/
 		);
-		await expect(
-			triggers.nth( 0 ).locator( '.screen-reader-text' )
-		).toHaveText( ', Current step' );
 		await expect( triggers.nth( 1 ) ).toHaveAttribute(
 			'aria-expanded',
 			'false'
 		);
+		await expect( triggers.nth( 1 ) ).not.toHaveAttribute(
+			'aria-current',
+			/.+/
+		);
+		await expect( triggers.nth( 1 ) ).toHaveAttribute(
+			'aria-describedby',
+			/-status-1$/
+		);
+		await expect(
+			stages.nth( 1 ).locator( '[id$="-status-1"]' )
+		).toHaveText( 'Upcoming step.' );
 		await expect( descriptions.nth( 0 ) ).toBeVisible();
 		await expect( descriptions.nth( 1 ) ).toBeHidden();
 		await expect( mediaPanels.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
-		// Region landmark uses only the stage label, not the button's status suffix.
+		// Region landmark uses only the stage label.
 		await expect(
 			stepper.getByRole( 'region', {
 				name: 'Capture and enrich signals',
@@ -63,43 +82,56 @@ test.describe( 'Customer Journey Stepper', () => {
 			'aria-expanded',
 			'true'
 		);
+		await expect( triggers.nth( 2 ) ).toHaveAttribute(
+			'aria-current',
+			'step'
+		);
+		await expect( triggers.nth( 2 ) ).toHaveAttribute(
+			'aria-describedby',
+			/-desc-2$/
+		);
+		await expect( triggers.nth( 0 ) ).not.toHaveAttribute(
+			'aria-current',
+			/.+/
+		);
+		await expect( triggers.nth( 0 ) ).toHaveAttribute(
+			'aria-describedby',
+			/-status-0$/
+		);
 		await expect(
-			triggers.nth( 0 ).locator( '.screen-reader-text' )
-		).toHaveText( ', Completed step' );
+			stages.nth( 0 ).locator( '[id$="-status-0"]' )
+		).toHaveText( 'Completed step.' );
 		await expect(
-			triggers.nth( 2 ).locator( '.screen-reader-text' )
-		).toHaveText( ', Current step' );
-		await expect(
-			triggers.nth( 3 ).locator( '.screen-reader-text' )
-		).toHaveText( ', Upcoming step' );
+			stages.nth( 3 ).locator( '[id$="-status-3"]' )
+		).toHaveText( 'Upcoming step.' );
 		await expect( descriptions.nth( 2 ) ).toBeVisible();
 		await expect( descriptions.nth( 0 ) ).toBeHidden();
 		await expect( mediaPanels.nth( 2 ) ).toHaveClass( /\bis-active\b/ );
 
-		// ArrowDown moves to index 3 and transfers focus.
+		// ArrowDown moves focus to index 3 without auto-expanding; Enter activates it.
 		await triggers.nth( 2 ).press( 'ArrowDown' );
 		await expect( triggers.nth( 3 ) ).toBeFocused();
+		await expect( stages.nth( 2 ) ).toHaveClass( /\bis-active\b/ );
+		await triggers.nth( 3 ).press( 'Enter' );
 		await expect( stages.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
 		await expect( mediaPanels.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
 
-		// ArrowDown from last stage wraps cyclically to index 0.
+		// ArrowDown from last stage wraps focus cyclically to index 0; Space activates.
 		await triggers.nth( 3 ).press( 'ArrowDown' );
 		await expect( triggers.nth( 0 ) ).toBeFocused();
+		await triggers.nth( 0 ).press( 'Space' );
 		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 
-		// ArrowUp from first stage wraps cyclically to last stage (index 3).
+		// ArrowUp from first stage wraps focus cyclically to last stage (index 3).
 		await triggers.nth( 0 ).press( 'ArrowUp' );
 		await expect( triggers.nth( 3 ) ).toBeFocused();
-		await expect( stages.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
 
-		// Home jumps to stage 0; End jumps to stage 3.
+		// Home jumps focus to stage 0; End jumps focus to stage 3.
 		await triggers.nth( 3 ).press( 'Home' );
 		await expect( triggers.nth( 0 ) ).toBeFocused();
-		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 
 		await triggers.nth( 0 ).press( 'End' );
 		await expect( triggers.nth( 3 ) ).toBeFocused();
-		await expect( stages.nth( 3 ) ).toHaveClass( /\bis-active\b/ );
 
 		// RTL flips horizontal arrows so ArrowLeft moves forward and ArrowRight moves back.
 		await triggers.nth( 3 ).press( 'Home' );
@@ -109,10 +141,8 @@ test.describe( 'Customer Journey Stepper', () => {
 		} );
 		await triggers.nth( 0 ).press( 'ArrowLeft' );
 		await expect( triggers.nth( 1 ) ).toBeFocused();
-		await expect( stages.nth( 1 ) ).toHaveClass( /\bis-active\b/ );
 		await triggers.nth( 1 ).press( 'ArrowRight' );
 		await expect( triggers.nth( 0 ) ).toBeFocused();
-		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 	} );
 
 	test( 'makes inactive descriptions inert immediately so Shift+Tab never traps or loses focus', async ( {
@@ -150,6 +180,7 @@ test.describe( 'Customer Journey Stepper', () => {
 		await triggers.nth( 0 ).focus();
 		await page.keyboard.press( 'ArrowDown' );
 		await expect( triggers.nth( 1 ) ).toBeFocused();
+		await page.keyboard.press( 'Enter' );
 		await expect( descriptions.nth( 0 ) ).toHaveAttribute( 'inert' );
 		await expect( descriptions.nth( 1 ) ).not.toHaveAttribute( 'inert' );
 
@@ -167,28 +198,56 @@ test.describe( 'Customer Journey Stepper', () => {
 		).toBeFocused();
 	} );
 
-	test( 'arrow navigation exposes current status at the instant of focus', async ( {
+	test( 'arrow navigation keeps static button labels and updates aria-describedby on activation', async ( {
 		page,
 	} ) => {
 		await page.goto( DEMO_PATH );
-		const buttons = page
-			.locator( '.wp-block-meh-journey-stepper' )
-			.first()
-			.getByRole( 'button', { name: /step/ } );
+		const stepper = page.locator( '.wp-block-meh-journey-stepper' ).first();
+		const buttons = stepper.locator( '.meh-stepper__trigger' );
+
 		await buttons.nth( 1 ).evaluate( ( button ) => {
 			button.addEventListener( 'focus', () => {
-				window.focusStatus = [
-					button.getAttribute( 'aria-expanded' ),
-					button.querySelector( '.screen-reader-text' ).textContent,
-				];
+				const describedId = button.getAttribute( 'aria-describedby' );
+				window.focusStatus = {
+					label: button
+						.querySelector( '.meh-stepper__label' )
+						?.textContent.trim(),
+					expanded: button.getAttribute( 'aria-expanded' ),
+					current: button.getAttribute( 'aria-current' ),
+					description: describedId
+						? document.getElementById( describedId )?.textContent
+						: null,
+				};
 			} );
 		} );
+
 		await buttons.first().press( 'ArrowDown' );
 		await expect( buttons.nth( 1 ) ).toBeFocused();
-		expect( await page.evaluate( () => window.focusStatus ) ).toEqual( [
-			'true',
-			', Current step',
-		] );
+		expect( await page.evaluate( () => window.focusStatus ) ).toEqual( {
+			label: 'Evaluate readiness in real time',
+			expanded: 'false',
+			current: null,
+			description: 'Upcoming step.',
+		} );
+
+		// Activating updates aria-expanded, aria-current, and aria-describedby
+		// to the stage description without mutating the button's accessible name.
+		await buttons.nth( 1 ).press( 'Enter' );
+		await expect( buttons.nth( 1 ) ).toHaveAccessibleName(
+			'Evaluate readiness in real time'
+		);
+		await expect( buttons.nth( 1 ) ).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+		await expect( buttons.nth( 1 ) ).toHaveAttribute(
+			'aria-current',
+			'step'
+		);
+		await expect( buttons.nth( 1 ) ).toHaveAttribute(
+			'aria-describedby',
+			/-desc-1$/
+		);
 	} );
 
 	test( 'autoplay advances, pauses on hover and focus, and stops permanently after user interaction', async ( {
@@ -349,6 +408,8 @@ test.describe( 'Customer Journey Stepper', () => {
 			const triggers = stepper.locator( '.meh-stepper__trigger' );
 			await triggers.nth( 0 ).focus();
 			await page.keyboard.press( 'ArrowDown' );
+			await expect( triggers.nth( 1 ) ).toBeFocused();
+			await page.keyboard.press( 'Enter' );
 			await expect( triggers.nth( 1 ) ).toHaveAttribute(
 				'aria-expanded',
 				'true'
@@ -451,6 +512,12 @@ test.describe( 'Customer Journey Stepper', () => {
 				await expect(
 					stepper.locator( '.meh-stepper__trigger' ).nth( i )
 				).not.toHaveAttribute( 'aria-expanded', /.+/ );
+				await expect(
+					stepper.locator( '.meh-stepper__trigger' ).nth( i )
+				).not.toHaveAttribute( 'aria-current', /.+/ );
+				await expect(
+					stepper.locator( '.meh-stepper__trigger' ).nth( i )
+				).not.toHaveAttribute( 'aria-describedby', /.+/ );
 			}
 		} );
 	} );
