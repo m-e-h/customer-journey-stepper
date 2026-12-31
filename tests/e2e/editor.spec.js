@@ -241,6 +241,31 @@ test( 'locked patterns keep ownership of structure and playback', async ( {
 	await expect(
 		root.locator( '.meh-stepper__label' ).first()
 	).toBeEditable();
+
+	// Selecting a stage image inside a contentOnly Group keeps alt text and
+	// decorative controls accessible right from the block toolbar.
+	await root.getByRole( 'button', { name: 'Media Library' } ).click();
+	await chooseImage( page );
+	const preview = root.locator( '.meh-stepper__media img' );
+	await expect( preview ).toBeVisible();
+	const altButton = page.getByRole( 'button', {
+		name: 'Alt text',
+		exact: true,
+	} );
+	await expect( altButton ).toBeVisible();
+	await altButton.click();
+	const alt = page.getByRole( 'textbox', {
+		name: 'Alternative text override',
+	} );
+	await expect( alt ).toBeVisible();
+	await alt.fill( 'Locked group alt' );
+	await expect( preview ).toHaveAttribute( 'alt', 'Locked group alt' );
+	const decorative = page.getByLabel( 'Mark image as decorative' );
+	await expect( decorative ).toBeVisible();
+	await decorative.check();
+	await expect( preview ).toHaveAttribute( 'alt', '' );
+	await page.keyboard.press( 'Escape' );
+	await expect( alt ).toHaveCount( 0 );
 } );
 
 test( 'a narrow editor keeps the image beside the selected copy', async ( {

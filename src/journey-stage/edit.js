@@ -1,13 +1,16 @@
 import {
+	BlockControls,
 	InspectorControls,
 	RichText,
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
 import {
+	Dropdown,
 	PanelBody,
 	TextareaControl,
 	ToggleControl,
+	ToolbarButton,
 } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -16,6 +19,62 @@ import { __, sprintf } from '@wordpress/i18n';
 
 import StageImage from './image';
 import { StepperEditorContext } from '../journey-stepper/context';
+
+function ImageAccessibilityFields( {
+	defaultAlt,
+	isDecorative,
+	mediaAlt,
+	setAttributes,
+} ) {
+	return (
+		<>
+			<ToggleControl
+				label={ __(
+					'Mark image as decorative',
+					'customer-journey-stepper'
+				) }
+				help={ __(
+					'Hide this image from screen readers when the text already explains it.',
+					'customer-journey-stepper'
+				) }
+				checked={ isDecorative }
+				onChange={ ( value ) =>
+					setAttributes( { isDecorative: value } )
+				}
+				__nextHasNoMarginBottom
+			/>
+			{ ! isDecorative && (
+				<TextareaControl
+					label={ __(
+						'Alternative text override',
+						'customer-journey-stepper'
+					) }
+					help={
+						defaultAlt
+							? sprintf(
+									/* translators: %s: default Media Library alt text */
+									__(
+										'Leave blank to use the Media Library alt text: “%s”.',
+										'customer-journey-stepper'
+									),
+									defaultAlt
+								)
+							: __(
+									'Describe what this image adds to the stage.',
+									'customer-journey-stepper'
+								)
+					}
+					value={ mediaAlt }
+					placeholder={ defaultAlt }
+					onChange={ ( value ) =>
+						setAttributes( { mediaAlt: value } )
+					}
+					__nextHasNoMarginBottom
+				/>
+			) }
+		</>
+	);
+}
 
 export default function Edit( {
 	attributes,
@@ -123,60 +182,51 @@ export default function Edit( {
 				/>
 			) }
 
-			{ !! mediaId && (
-				<InspectorControls>
-					<PanelBody
-						title={ __(
-							'Stage image',
-							'customer-journey-stepper'
-						) }
-					>
-						<ToggleControl
-							label={ __(
-								'Mark image as decorative',
-								'customer-journey-stepper'
+			{ isSelected && !! mediaId && (
+				<>
+					<BlockControls group="other">
+						<Dropdown
+							popoverProps={ { placement: 'bottom-start' } }
+							renderToggle={ ( { isOpen, onToggle } ) => (
+								<ToolbarButton
+									aria-expanded={ isOpen }
+									aria-haspopup="dialog"
+									onClick={ onToggle }
+								>
+									{ __(
+										'Alt text',
+										'customer-journey-stepper'
+									) }
+								</ToolbarButton>
 							) }
-							help={ __(
-								'Hide this image from screen readers when the text already explains it.',
-								'customer-journey-stepper'
+							renderContent={ () => (
+								<div className="meh-stepper-editor__alt-fields">
+									<ImageAccessibilityFields
+										defaultAlt={ defaultAlt }
+										isDecorative={ isDecorative }
+										mediaAlt={ mediaAlt }
+										setAttributes={ setAttributes }
+									/>
+								</div>
 							) }
-							checked={ isDecorative }
-							onChange={ ( value ) =>
-								setAttributes( { isDecorative: value } )
-							}
-							__nextHasNoMarginBottom
 						/>
-						{ ! isDecorative && (
-							<TextareaControl
-								label={ __(
-									'Alternative text override',
-									'customer-journey-stepper'
-								) }
-								help={
-									defaultAlt
-										? sprintf(
-												/* translators: %s: default Media Library alt text */
-												__(
-													'Leave blank to use the Media Library alt text: “%s”.',
-													'customer-journey-stepper'
-												),
-												defaultAlt
-											)
-										: __(
-												'Describe what this image adds to the stage.',
-												'customer-journey-stepper'
-											)
-								}
-								value={ mediaAlt }
-								placeholder={ defaultAlt }
-								onChange={ ( value ) =>
-									setAttributes( { mediaAlt: value } )
-								}
-								__nextHasNoMarginBottom
+					</BlockControls>
+					<InspectorControls group="content">
+						<PanelBody
+							title={ __(
+								'Stage image',
+								'customer-journey-stepper'
+							) }
+						>
+							<ImageAccessibilityFields
+								defaultAlt={ defaultAlt }
+								isDecorative={ isDecorative }
+								mediaAlt={ mediaAlt }
+								setAttributes={ setAttributes }
 							/>
-						) }
-					</PanelBody>
-				</InspectorControls>
+						</PanelBody>
+					</InspectorControls>
+				</>
 			) }
 
 			<div { ...blockProps }>
