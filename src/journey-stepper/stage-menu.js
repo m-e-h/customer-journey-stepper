@@ -11,8 +11,7 @@ import {
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 
-export const MIN_STAGES = 3;
-export const MAX_STAGES = 6;
+import { countStages, MAX_STAGES, MIN_STAGES } from './stage-count';
 
 // Keep stage count controls accessible from the block toolbar while leaving
 // inner blocks unlocked so Gutenberg's List View drag-and-drop works normally.
@@ -20,9 +19,12 @@ export default function StageMenu( { parentId, stages, index } ) {
 	const { replaceInnerBlocks, selectBlock } = useDispatch( blockEditorStore );
 	const activeStage = stages[ index ];
 	const stepNumber = String( index + 1 ).padStart( 2, '0' );
-	const canAdd = stages.length < MAX_STAGES;
+	const count = countStages( stages );
+	const canAdd = count < MAX_STAGES;
 	const canRemove =
-		stages.length > MIN_STAGES && ! activeStage?.attributes.lock?.remove;
+		count > MIN_STAGES &&
+		activeStage?.name === 'meh/journey-stage' &&
+		! activeStage.attributes.lock?.remove;
 
 	function addStage( duplicate = false ) {
 		if ( ! canAdd ) {
@@ -76,7 +78,7 @@ export default function StageMenu( { parentId, stages, index } ) {
 								'%1$d of %2$d stages',
 								'customer-journey-stepper'
 							),
-							stages.length,
+							count,
 							MAX_STAGES
 						) }
 					>
@@ -89,7 +91,7 @@ export default function StageMenu( { parentId, stages, index } ) {
 						>
 							{ __( 'Add stage', 'customer-journey-stepper' ) }
 						</MenuItem>
-						{ activeStage && (
+						{ activeStage?.name === 'meh/journey-stage' && (
 							<>
 								<MenuItem
 									disabled={ ! canAdd }

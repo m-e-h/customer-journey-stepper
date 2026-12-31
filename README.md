@@ -38,7 +38,7 @@ Requires WordPress 6.8+ and PHP 7.4+. Upload `customer-journey-stepper.zip` unde
 2. Edit the heading and intro right on the canvas. Use the block toolbar to change the section heading level (stages automatically take the next level down) and align the header left, center, or right.
 3. Click a stage's numbered preview button, or pick a stage by name in List View, to edit its label and description inline. Drag an image into the preview area or use **Upload** / **Media Library**. A 4:3 image fills the frame edge-to-edge, and other aspect ratios scale to fit without getting cropped.
 4. Click the image or its stage to bring up the stage toolbar and **Stage image** sidebar panel. **Replace** swaps the image and **Replace → Reset** clears it. You can keep the Media Library alt text, type an override, or mark the image decorative. Swapping attachments clears the old override and decorative toggle so stale alt text doesn't carry over.
-5. Add stages with **Add stage** below the list, or open **Stages** in the toolbar to add, duplicate, or remove the active stage. Adding and duplicating cap out at six stages, and removing stops at three. Reorder stages with Gutenberg's mover arrows or drag-and-drop in List View. Inline warnings flag missing labels, descriptions, images, or alt text without blocking drafts or publishing.
+5. Use **Add stage** below the list or open **Stages** in the toolbar. The block's controls stop at three and six stages. Reorder stages with the mover arrows or drag-and-drop in List View. If a native action takes you outside the range, you can still save a draft. Use **Add stage** to fill a gap. To remove a duplicate, select it and choose the numbered **Stages → Remove stage** command. Warnings about missing labels, descriptions, images, or alt text are advisory.
 6. On the parent block, switch between **Dark** and **Light** styles and turn autoplay on or off. The interval defaults to 5 seconds and adjusts in half-second steps from 2 to 15 seconds. The editor itself stays still while you work.
 
 ## Design decisions
@@ -47,7 +47,9 @@ Requires WordPress 6.8+ and PHP 7.4+. Upload `customer-journey-stepper.zip` unde
 
 I split the block into a `meh/journey-stepper` parent that only accepts `meh/journey-stage` children so Gutenberg handles each stage's identity, ordering, and content directly.
 
-Early on I tried `templateLock: 'insert'` on the inner blocks to keep native paste and multi-delete from bypassing the 3-to-6 stage limits. In practice, that put a padlock icon on every stage in the sidebar List View and broke List View drag-and-drop reordering because Gutenberg blocks dropping into an insert-locked parent. I removed the lock so List View reordering works normally, while still letting any parent pattern or template lock take precedence. The canvas **Add stage** button, toolbar **Stages** menu, inline count notices, and a 6-stage cap in PHP keep authors inside the limits without locking down the UI. In `contentOnly` mode, text and image attributes stay editable while structural controls, header alignment, and autoplay settings stay hidden.
+I left the inner blocks unlocked because `templateLock: 'insert'` prevented List View drag-and-drop. Parent pattern and template locks still take precedence. In `contentOnly` mode, text and image attributes stay editable while structural controls, header alignment, and autoplay settings stay hidden.
+
+The Visual and Code editors flag the first stepper outside the three-to-six range. Gutenberg disables final confirmation in the pre-publish panel and blocks live updates until every stepper is valid. Drafts and autosaves can keep unfinished work. The WordPress REST API checks the stage count for publication, scheduling, private posts, and live updates, even when pre-publish checks are off or a request only changes a draft's status. Each stepper counts only its direct Journey Stage children, even inside a Group.
 
 Both block entry points share the active editor preview through React context, and each stepper mounts its own Gutenberg Slot where the active stage renders its image picker and preview. The active index is derived synchronously from the selected stage block so closing the previous stage and opening the next happen in the same render without a bounce. Previewing stages in the editor never changes which stage starts active on the front end.
 
@@ -137,9 +139,9 @@ npx playwright install chromium
 WP_BASE_URL=http://localhost:8882 npm run test:e2e
 ```
 
-PHPUnit uses `WP_TESTS_DIR` when set, falls back to an enclosing WordPress install (like Studio), and uses lightweight stubs when run standalone. Both the installed and standalone runs pass 9 tests with 50 assertions.
+PHPUnit uses `WP_TESTS_DIR` when set, falls back to an enclosing WordPress install (like Studio), and uses lightweight stubs when run standalone.
 
-Playwright targets `/journey-stepper-demo/` by default (override with `STEPPER_DEMO_PATH`) and picks up `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, system `/usr/bin/chromium`, or Playwright's bundled browser. To run all 24 tests instead of skipping the 5 editor tests, point `WP_STORAGE_STATE` at a private storage-state file from a logged-in editor on the same disposable site, kept outside the repo and web root. The editor tests expect an English UI, the iframe canvas, at least two images in the Media Library, and permission to create and delete a temporary draft post.
+Playwright targets `/journey-stepper-demo/` by default (override with `STEPPER_DEMO_PATH`) and picks up `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, system `/usr/bin/chromium`, or Playwright's bundled browser. To include the editor tests, point `WP_STORAGE_STATE` at a private storage-state file from a logged-in editor on the same disposable site, kept outside the repo and web root. The editor tests expect an English UI, the iframe canvas, at least two images in the Media Library, and permission to create and delete temporary drafts and test private publication.
 
 ## Future changes
 

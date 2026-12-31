@@ -5,6 +5,7 @@ import { __ } from '@wordpress/i18n';
 import metadata from './block.json';
 import Edit from './edit';
 import save from './save';
+import './validation';
 import './style.scss';
 import './editor.scss';
 

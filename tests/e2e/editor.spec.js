@@ -127,84 +127,225 @@ test( 'editors can reorder, add, duplicate and remove within bounds', async ( {
 	await expect( remove ).toBeDisabled();
 } );
 
-test( 'locks saving when native actions push stage count outside 3 to 6 and unlocks once repaired', async ( {
+function isSavingLocked( page ) {
+	return page.evaluate( () =>
+		window.wp.data.select( 'core/editor' ).isPostSavingLocked()
+	);
+}
+
+test( 'a native duplicate can be removed without dropping the last stage', async ( {
 	page,
 } ) => {
 	const root = await insertStepper( page );
-	const stages = root.locator( '.meh-stepper__stage' );
-	const isLocked = () =>
-		page.evaluate( () =>
-			window.wp.data.select( 'core/editor' ).isPostSavingLocked()
+	const labels = root.locator( '.meh-stepper__label' );
+	const notice = root.locator( '.meh-stepper-editor__notice' );
+	const original = [ 'A', 'B', 'C', 'D', 'E', 'F' ];
+	await page.evaluate( ( names ) => {
+		const { blocks, data } = window.wp;
+		data.dispatch( 'core/editor' ).editPost( { status: 'private' } );
+		const editor = data.select( 'core/block-editor' );
+		const actions = data.dispatch( 'core/block-editor' );
+		const [ parent ] = editor.getBlocksByName( 'meh/journey-stepper' );
+		actions.replaceInnerBlocks(
+			parent,
+			names.map( ( label ) =>
+				blocks.createBlock( 'meh/journey-stage', { label } )
+			)
 		);
+		actions.duplicateBlocks( [ editor.getBlockOrder( parent )[ 0 ] ] );
+	}, original );
+	await expect( labels ).toHaveText( [ 'A', ...original ] );
+	await expect.poll( () => isSavingLocked( page ) ).toBe( true );
+	await expect( notice ).toContainText( 'Remove 1 stage' );
+	await expect( notice ).toContainText( 'Select the stage' );
+	await expect(
+		notice.getByRole( 'button', { name: /Remove/ } )
+	).toHaveCount( 0 );
 
-	expect( await isLocked() ).toBe( false );
+	await root.getByRole( 'button', { name: 'Preview stage 02' } ).click();
+	await page.getByRole( 'button', { name: 'Stages', exact: true } ).click();
+	await page.getByRole( 'menuitem', { name: 'Remove stage 02' } ).click();
+	await expect( labels ).toHaveText( original );
+	await expect( notice ).toHaveCount( 0 );
+	await expect.poll( () => isSavingLocked( page ) ).toBe( false );
+} );
 
-	// Native duplicate past 6 stages locks saving and shows a one-click fix.
+test( 'live updates stay locked across editor modes and unlock on repair or deletion', async ( {
+	page,
+} ) => {
+	const root = await insertStepper( page );
+	const isLocked = () => isSavingLocked( page );
+	const setMode = ( mode ) =>
+		page.evaluate(
+			( next ) =>
+				window.wp.data
+					.dispatch( 'core/editor' )
+					.switchEditorMode( next ),
+			mode
+		);
+	// Exercise a live status in memory without publishing the fixture.
+	await page.evaluate( () => {
+		const { data } = window.wp;
+		data.dispatch( 'core/editor' ).editPost( { status: 'private' } );
+		const editor = data.select( 'core/block-editor' );
+		const [ parent ] = editor.getBlocksByName( 'meh/journey-stepper' );
+		data.dispatch( 'core/block-editor' ).removeBlocks(
+			editor.getBlockOrder( parent ).slice( 2 )
+		);
+	} );
+	const notice = root.locator( '.meh-stepper-editor__notice' );
+	await expect( notice ).toContainText( 'Add 1 more stage' );
+	await expect.poll( isLocked ).toBe( true );
+
+	await setMode( 'text' );
+	const source = page.locator( 'textarea.editor-post-text-editor' );
+	await expect( source ).toBeVisible();
+	await expect.poll( isLocked ).toBe( true );
+	const invalid = await source.inputValue();
+	// Use Gutenberg serialization for the extra stage, as a Code editor paste would.
+	const stage = await page.evaluate( () => {
+		const { createBlock, serialize } = window.wp.blocks;
+		return serialize( [ createBlock( 'meh/journey-stage' ) ] );
+	} );
+	const end = invalid.lastIndexOf( '<!-- /wp:meh/journey-stepper' );
+	expect( end ).toBeGreaterThan( 0 );
+	await source.fill( invalid.slice( 0, end ) + stage + invalid.slice( end ) );
+	await expect.poll( isLocked ).toBe( false );
+	await source.fill( invalid );
+	await expect.poll( isLocked ).toBe( true );
+
+	await setMode( 'visual' );
+	await notice.getByRole( 'button', { name: 'Add stage' } ).click();
+	await expect( root.locator( '.meh-stepper__stage' ) ).toHaveCount( 3 );
+	await expect.poll( isLocked ).toBe( false );
+
+	// Every stepper must be valid, including one nested in another container.
 	await page.evaluate( () => {
 		const { blocks, data } = window.wp;
-		const parent = data
-			.select( 'core/block-editor' )
-			.getBlocks()
-			.find( ( block ) => block.name === 'meh/journey-stepper' );
-		data.dispatch( 'core/block-editor' ).insertBlocks(
-			[
-				blocks.createBlock( 'meh/journey-stage' ),
-				blocks.createBlock( 'meh/journey-stage' ),
-				blocks.createBlock( 'meh/journey-stage' ),
+		const editor = data.select( 'core/block-editor' );
+		const [ parent ] = editor.getBlocksByName( 'meh/journey-stepper' );
+		const stepper = editor.getBlock( parent );
+		const invalidCopy = blocks.cloneBlock(
+			stepper,
+			{},
+			stepper.innerBlocks
+				.slice( 0, 2 )
+				.map( ( child ) => blocks.cloneBlock( child ) )
+		);
+		const group = blocks.createBlock( 'core/group', {}, [ invalidCopy ] );
+		data.dispatch( 'core/block-editor' ).insertBlock( group, 1, '' );
+	} );
+	await expect.poll( isLocked ).toBe( true );
+	await page.evaluate( () => {
+		const { data } = window.wp;
+		const editor = data.select( 'core/block-editor' );
+		const [ , second ] = editor.getBlocksByName( 'meh/journey-stepper' );
+		data.dispatch( 'core/block-editor' ).removeBlock( second );
+	} );
+	await expect.poll( isLocked ).toBe( false );
+} );
+
+test( 'an invalid draft saves but cannot go live through a status-only REST update', async ( {
+	page,
+} ) => {
+	const root = await insertStepper( page );
+	const draftId = await page.evaluate( () => {
+		const editor = window.wp.data.select( 'core/editor' );
+		return (
+			editor.getCurrentPostType() === 'post' &&
+			editor.getCurrentPostAttribute( 'status' ) === 'auto-draft' &&
+			editor.getCurrentPostId()
+		);
+	} );
+	expect( draftId ).toBeGreaterThan( 0 );
+	try {
+		await page.evaluate( () => {
+			const { data } = window.wp;
+			const editor = data.select( 'core/block-editor' );
+			const [ parent ] = editor.getBlocksByName( 'meh/journey-stepper' );
+			data.dispatch( 'core/block-editor' ).removeBlocks(
+				editor.getBlockOrder( parent ).slice( 2 )
+			);
+			data.dispatch( 'core/editor' ).editPost( {
+				title: 'Temporary stage validation test',
+				status: 'draft',
+			} );
+		} );
+		await expect(
+			root.locator( '.meh-stepper-editor__notice' )
+		).toBeVisible();
+		// Opening the confirmation panel must not leave a draft locked on cancel.
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/editor' ).openPublishSidebar()
+		);
+		await expect(
+			page.locator(
+				'.editor-post-publish-panel__header-publish-button button'
+			)
+		).toBeDisabled();
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/editor' ).closePublishSidebar()
+		);
+		await expect.poll( () => isSavingLocked( page ) ).toBe( false );
+		const result = await page.evaluate( async ( id ) => {
+			const { data, apiFetch, blocks } = window.wp;
+			const editor = data.select( 'core/editor' );
+			const path = '/wp/v2/posts/' + id;
+			const locked = editor.isPostSavingLocked();
+			await data.dispatch( 'core/editor' ).savePost();
+			const saved = await apiFetch( { path: path + '?context=edit' } );
+			const [ parent ] = blocks.parse( saved.content.raw );
+			const errors = [];
+			for ( const changes of [
+				{ status: 'private' },
+				{
+					status: 'private',
+					content: blocks.serialize( [
+						blocks.createBlock( 'core/group', {}, [
+							blocks.cloneBlock(
+								parent,
+								{},
+								Array.from( { length: 7 }, () =>
+									blocks.createBlock( 'meh/journey-stage' )
+								)
+							),
+						] ),
+					] ),
+				},
+			] ) {
+				try {
+					await apiFetch( { path, method: 'POST', data: changes } );
+				} catch ( error ) {
+					errors.push( error.code );
+				}
+			}
+			const after = await apiFetch( { path: path + '?context=edit' } );
+			return {
+				locked,
+				count: parent.innerBlocks.length,
+				status: after.status,
+				errors,
+			};
+		}, draftId );
+		expect( result ).toEqual( {
+			locked: false,
+			count: 2,
+			status: 'draft',
+			errors: [
+				'meh_journey_stepper_invalid_count',
+				'meh_journey_stepper_invalid_count',
 			],
-			parent.innerBlocks.length,
-			parent.clientId
+		} );
+	} finally {
+		await page.evaluate(
+			( id ) =>
+				window.wp.apiFetch( {
+					path: '/wp/v2/posts/' + id + '?force=true',
+					method: 'DELETE',
+				} ),
+			draftId
 		);
-	} );
-	await expect( stages ).toHaveCount( 7 );
-	await expect.poll( isLocked ).toBe( true );
-	const notice = root.locator( '.meh-stepper-editor__notice' );
-	await expect( notice ).toContainText( 'Remove 1 extra stage' );
-	await notice.getByRole( 'button', { name: 'Remove extra stage' } ).click();
-	await expect( stages ).toHaveCount( 6 );
-	await expect.poll( isLocked ).toBe( false );
-	await expect( notice ).toHaveCount( 0 );
-
-	// Native removal below 3 stages locks saving until repaired or deleted.
-	await page.evaluate( () => {
-		const { data } = window.wp;
-		const parent = data
-			.select( 'core/block-editor' )
-			.getBlocks()
-			.find( ( block ) => block.name === 'meh/journey-stepper' );
-		data.dispatch( 'core/block-editor' ).removeBlocks(
-			parent.innerBlocks.slice( 2 ).map( ( stage ) => stage.clientId )
-		);
-	} );
-	await expect( stages ).toHaveCount( 2 );
-	await expect.poll( isLocked ).toBe( true );
-	await expect( notice ).toContainText( 'Add 1 more stage' );
-	await notice.getByRole( 'button', { name: 'Add stage' } ).click();
-	await expect( stages ).toHaveCount( 3 );
-	await expect.poll( isLocked ).toBe( false );
-
-	// Removing a broken stepper releases its save lock cleanly.
-	await page.evaluate( () => {
-		const { data } = window.wp;
-		const parent = data
-			.select( 'core/block-editor' )
-			.getBlocks()
-			.find( ( block ) => block.name === 'meh/journey-stepper' );
-		data.dispatch( 'core/block-editor' ).removeBlocks( [
-			parent.innerBlocks[ 2 ].clientId,
-		] );
-	} );
-	await expect( stages ).toHaveCount( 2 );
-	await expect.poll( isLocked ).toBe( true );
-	await page.evaluate( () => {
-		const { data } = window.wp;
-		const parent = data
-			.select( 'core/block-editor' )
-			.getBlocks()
-			.find( ( block ) => block.name === 'meh/journey-stepper' );
-		data.dispatch( 'core/block-editor' ).removeBlock( parent.clientId );
-	} );
-	await expect.poll( isLocked ).toBe( false );
+	}
 } );
 
 test( 'locked patterns keep ownership of structure and playback', async ( {
