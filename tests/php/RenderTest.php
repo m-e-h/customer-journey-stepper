@@ -183,6 +183,8 @@ final class RenderTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/aria-controls="meh-stepper-\d+-desc-0 meh-stepper-\d+-panel-0"/', $first_html );
 		$this->assertMatchesRegularExpression( '/role="region"\s+aria-labelledby="meh-stepper-\d+-label-0"/', $first_html );
 		$this->assertDoesNotMatchRegularExpression( '/\saria-expanded=/', $first_html );
+		$this->assertStringContainsString( 'data-wp-bind--inert="state.isDescriptionInert"', $first_html );
+		$this->assertDoesNotMatchRegularExpression( '/\sinert(?:=|\s|>)/', $first_html );
 	}
 
 	/**

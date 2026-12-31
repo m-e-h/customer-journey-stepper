@@ -153,6 +153,13 @@ const { state } = store( 'meh/journey-stepper', {
 			return context.index === context.activeIndex;
 		},
 
+		get isDescriptionInert() {
+			const context = getContext();
+			return Boolean(
+				context.ready && context.index !== context.activeIndex
+			);
+		},
+
 		get statusText() {
 			const context = getContext();
 			const labels = state.statusLabels || {};

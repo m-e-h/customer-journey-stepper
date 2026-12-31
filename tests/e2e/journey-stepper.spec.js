@@ -115,6 +115,58 @@ test.describe( 'Customer Journey Stepper', () => {
 		await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 	} );
 
+	test( 'makes inactive descriptions inert immediately so Shift+Tab never traps or loses focus', async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width: 1280, height: 900 } );
+		await page.goto( DEMO_PATH );
+
+		const stepper = page.locator( '.wp-block-meh-journey-stepper' ).first();
+		const triggers = stepper.locator( '.meh-stepper__trigger' );
+		const descriptions = stepper.locator( '.meh-stepper__description' );
+
+		await expect( stepper.locator( '.meh-stepper__grid' ) ).toHaveClass(
+			/\bis-ready\b/
+		);
+
+		// Add links to the first two descriptions to verify tab order on switch.
+		await stepper.evaluate( ( root ) => {
+			const paragraphs = root.querySelectorAll(
+				'.meh-stepper__description p'
+			);
+			[ 0, 1 ].forEach( ( idx ) => {
+				const link = document.createElement( 'a' );
+				link.href = `#stage-${ idx + 1 }-link`;
+				link.textContent = `Stage ${ idx + 1 } link`;
+				paragraphs[ idx ].append( ' ', link );
+			} );
+		} );
+
+		await expect( descriptions.nth( 0 ) ).not.toHaveAttribute( 'inert' );
+		await expect( descriptions.nth( 1 ) ).toHaveAttribute( 'inert' );
+		await expect( descriptions.nth( 2 ) ).toHaveAttribute( 'inert' );
+		await expect( descriptions.nth( 3 ) ).toHaveAttribute( 'inert' );
+
+		await triggers.nth( 0 ).focus();
+		await page.keyboard.press( 'ArrowDown' );
+		await expect( triggers.nth( 1 ) ).toBeFocused();
+		await expect( descriptions.nth( 0 ) ).toHaveAttribute( 'inert' );
+		await expect( descriptions.nth( 1 ) ).not.toHaveAttribute( 'inert' );
+
+		// Immediately Shift+Tab: must skip stage 0's inert link and hit trigger 0.
+		await page.keyboard.press( 'Shift+Tab' );
+		await expect( triggers.nth( 0 ) ).toBeFocused();
+		await page.waitForTimeout( 350 );
+		await expect( triggers.nth( 0 ) ).toBeFocused();
+
+		// Tab from stage 1's trigger reaches the active description's link.
+		await triggers.nth( 1 ).focus();
+		await page.keyboard.press( 'Tab' );
+		await expect(
+			descriptions.nth( 1 ).getByRole( 'link', { name: 'Stage 2 link' } )
+		).toBeFocused();
+	} );
+
 	test( 'arrow navigation exposes current status at the instant of focus', async ( {
 		page,
 	} ) => {
@@ -392,6 +444,9 @@ test.describe( 'Customer Journey Stepper', () => {
 			for ( let i = 0; i < 4; i++ ) {
 				await expect( stages.nth( i ) ).toBeVisible();
 				await expect( descriptions.nth( i ) ).toBeVisible();
+				await expect( descriptions.nth( i ) ).not.toHaveAttribute(
+					'inert'
+				);
 				await expect( images.nth( i ) ).toBeVisible();
 				await expect(
 					stepper.locator( '.meh-stepper__trigger' ).nth( i )

@@ -73,23 +73,23 @@ if ( function_exists( 'wp_interactivity_state' ) ) {
 	wp_interactivity_state(
 		'meh/journey-stepper',
 		array(
-			'statusLabels' => $status_labels,
-			'isActive'     => static function () {
+			'statusLabels'       => $status_labels,
+			'isActive'           => static function () {
 				$context = wp_interactivity_get_context();
 				return isset( $context['index'], $context['activeIndex'] )
 					&& (int) $context['index'] === (int) $context['activeIndex'];
 			},
-			'isComplete'   => static function () {
+			'isComplete'         => static function () {
 				$context = wp_interactivity_get_context();
 				return isset( $context['index'], $context['activeIndex'] )
 					&& (int) $context['index'] < (int) $context['activeIndex'];
 			},
-			'isUpcoming'   => static function () {
+			'isUpcoming'         => static function () {
 				$context = wp_interactivity_get_context();
 				return isset( $context['index'], $context['activeIndex'] )
 					&& (int) $context['index'] > (int) $context['activeIndex'];
 			},
-			'ariaExpanded' => static function () {
+			'ariaExpanded'       => static function () {
 				$context = wp_interactivity_get_context();
 				if ( empty( $context['ready'] ) ) {
 					return null;
@@ -97,7 +97,15 @@ if ( function_exists( 'wp_interactivity_state' ) ) {
 				return isset( $context['index'], $context['activeIndex'] )
 					&& (int) $context['index'] === (int) $context['activeIndex'];
 			},
-			'statusText'   => static function () {
+			'isDescriptionInert' => static function () {
+				$context = wp_interactivity_get_context();
+				if ( empty( $context['ready'] ) ) {
+					return false;
+				}
+				return isset( $context['index'], $context['activeIndex'] )
+					&& (int) $context['index'] !== (int) $context['activeIndex'];
+			},
+			'statusText'         => static function () {
 				$context = wp_interactivity_get_context();
 				$state   = wp_interactivity_state();
 				$labels  = isset( $state['statusLabels'] ) && is_array( $state['statusLabels'] )
@@ -287,6 +295,7 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 					<div
 						class="meh-stepper__description"
 						id="<?php echo esc_attr( $desc_id ); ?>"
+						data-wp-bind--inert="state.isDescriptionInert"
 					>
 						<?php if ( '' !== trim( $safe_desc ) ) : ?>
 							<p><?php echo wp_kses( $safe_desc, $allowed_copy_html ); ?></p>
