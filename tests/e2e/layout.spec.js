@@ -193,3 +193,69 @@ for ( const width of [ 390, 1024, 1350 ] ) {
 		expect( Math.abs( ( await offset() ) - initial ) ).toBeLessThan( 1 );
 	} );
 }
+
+for ( const width of [ 900, 960, 1024, 1280 ] ) {
+	test( `delayed view.js hydration causes zero layout shift at ${ width }px`, async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width, height: 900 } );
+		let releaseScript;
+		const scriptGate = new Promise( ( resolve ) => {
+			releaseScript = resolve;
+		} );
+		await page.route( '**/journey-stepper/view.js*', async ( route ) => {
+			await scriptGate;
+			await route.continue();
+		} );
+
+		await page.goto( DEMO_PATH, { waitUntil: 'commit' } );
+		const sections = page.locator( '.wp-block-meh-journey-stepper' );
+		const firstGrid = sections.first().locator( '.meh-stepper__grid' );
+		await expect( sections ).toHaveCount( 2 );
+		await expect( firstGrid ).toBeVisible();
+		await expect(
+			sections.nth( 1 ).locator( '.meh-stepper__grid' )
+		).toBeVisible();
+		await page.evaluate( () => document.fonts.ready );
+		await page.waitForTimeout( 150 );
+
+		const measure = () =>
+			page.evaluate( () => {
+				const grids = document.querySelectorAll( '.meh-stepper__grid' );
+				const blocks = document.querySelectorAll(
+					'.wp-block-meh-journey-stepper'
+				);
+				return {
+					gridHeight: grids[ 0 ].getBoundingClientRect().height,
+					nextSectionTop: blocks[ 1 ].getBoundingClientRect().top,
+				};
+			} );
+
+		const before = await measure();
+		await page.evaluate( () => {
+			window.__mehHydrationShifts = [];
+			new window.PerformanceObserver( ( list ) => {
+				for ( const entry of list.getEntries() ) {
+					if ( ! entry.hadRecentInput ) {
+						window.__mehHydrationShifts.push( entry.value );
+					}
+				}
+			} ).observe( { type: 'layout-shift' } );
+		} );
+
+		releaseScript();
+		await expect( firstGrid ).toHaveClass( /\bis-ready\b/ );
+		await page.waitForTimeout( 150 );
+
+		const after = await measure();
+		const shifts = await page.evaluate( () => window.__mehHydrationShifts );
+
+		expect( Math.abs( after.gridHeight - before.gridHeight ) ).toBeLessThan(
+			1
+		);
+		expect(
+			Math.abs( after.nextSectionTop - before.nextSectionTop )
+		).toBeLessThan( 1 );
+		expect( shifts ).toEqual( [] );
+	} );
+}

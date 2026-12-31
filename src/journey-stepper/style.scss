@@ -419,9 +419,12 @@
 	@container meh-stepper (width >= 52rem) {
 		--meh-layout: split;
 		--meh-stage-ease: 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+		--meh-desc-reserve: 4lh;
 		display: grid;
 		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-		grid-template-rows: repeat(var(--meh-stage-count, 4), auto) minmax(var(--meh-desc-max, 6.5rem), 1fr);
+		grid-template-rows:
+			repeat(var(--meh-stage-count, 4), auto)
+			minmax(max(var(--meh-desc-reserve), var(--meh-desc-max, 0px)), 1fr);
 		column-gap: var(--meh-gap-grid);
 		align-items: start;
 
@@ -438,7 +441,7 @@
 		/* Slide stages below the active one with transform only so
 		 * autoplay and manual changes never trigger layout shifts. */
 		.meh-stepper__stage.is-upcoming {
-			transform: translateY(var(--meh-active-offset, 6.5rem));
+			transform: translateY(var(--meh-active-offset, var(--meh-desc-reserve)));
 		}
 
 		/* Keep descriptions out of flow so stage rows stay compact and
@@ -468,7 +471,7 @@
 			pointer-events: none;
 			inset-inline-start: calc(0.25rem + (var(--meh-marker-size) - var(--meh-connector-width)) / 2);
 			inset-block-start: calc(0.875rem + var(--meh-marker-size));
-			height: calc(100% - var(--meh-marker-size) + var(--meh-desc-max, 6.5rem));
+			height: calc(100% - var(--meh-marker-size) + var(--meh-desc-max, var(--meh-desc-reserve)));
 			width: var(--meh-connector-width);
 			transform-origin: top;
 			transform: scaleY(var(--meh-compact-scale, 0.22));
@@ -548,6 +551,7 @@
 	}
 
 	@container meh-stepper (52rem <= width < 64rem) {
+		--meh-desc-reserve: 5lh;
 
 		.meh-stepper__description p {
 			max-inline-size: 30ch;
