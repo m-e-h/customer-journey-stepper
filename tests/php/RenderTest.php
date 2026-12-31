@@ -322,8 +322,9 @@ final class RenderTest extends TestCase {
 		$this->assertStringContainsString( 'alt="&quot; onmouseover=&quot;alert(2)&quot; data-evil=&quot;1"', $html );
 		$this->assertStringContainsString( 'Safe Text', $html );
 
-		// Parse rendered DOM to verify only the single trusted bootstrap script exists
-		// and no element received an injected event handler attribute.
+		// Parse rendered DOM to verify only the two trusted inline scripts exist
+		// (pre-grid pending bootstrap and post-grid height reservation) and no
+		// element received an injected event handler attribute.
 		$dom = new DOMDocument();
 		libxml_use_internal_errors( true );
 		$dom->loadHTML( '<?xml encoding="utf-8" ?>' . $html );
@@ -331,16 +332,25 @@ final class RenderTest extends TestCase {
 
 		$xpath   = new DOMXPath( $dom );
 		$scripts = $xpath->query( '//script' );
-		$this->assertSame( 1, $scripts ? $scripts->length : 0 );
-		$bootstrap = $scripts->item( 0 );
-		$this->assertFalse( $bootstrap->hasAttribute( 'src' ) );
-		// User content must never affect the inline script, including its CSP hash.
+		$this->assertSame( 2, $scripts ? $scripts->length : 0 );
+		// User content must never affect the inline scripts, including their CSP hashes.
 		$clean = new DOMDocument();
 		$clean->loadHTML( '<?xml encoding="utf-8" ?>' . $this->render_stepper( array(), array( array() ) ) );
 		libxml_clear_errors();
-		$expected = $clean->getElementsByTagName( 'script' )->item( 0 );
-		$this->assertStringContainsString( 'data-meh-pending', $bootstrap->nodeValue ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-		$this->assertSame( $expected->nodeValue, $bootstrap->nodeValue ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		$expected_scripts = $clean->getElementsByTagName( 'script' );
+		$this->assertSame( 2, $expected_scripts->length );
+
+		foreach ( array( 0, 1 ) as $index ) {
+			$script   = $scripts->item( $index );
+			$expected = $expected_scripts->item( $index );
+			$this->assertFalse( $script->hasAttribute( 'src' ) );
+			$this->assertSame( $expected->nodeValue, $script->nodeValue ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		}
+
+		// The pre-grid bootstrap must set data-meh-pending before the grid parses.
+		$this->assertStringContainsString( 'data-meh-pending', $scripts->item( 0 )->nodeValue ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		$this->assertSame( 1, $xpath->query( '//div[@class="meh-stepper__grid"]/preceding-sibling::script' )->length );
+		$this->assertSame( 1, $xpath->query( '//div[@class="meh-stepper__grid"]/following-sibling::script' )->length );
 
 		$nodes = $xpath->query( '//@*[starts-with(name(), "on") or name()="data-evil"]' );
 		$this->assertSame( 0, $nodes ? $nodes->length : 0 );

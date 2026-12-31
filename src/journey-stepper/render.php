@@ -225,6 +225,25 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 			</header>
 		<?php endif; ?>
 
+		<?php
+		// Mark the container pending before the grid parses so first paint
+		// matches the enhanced layout even across streaming packet boundaries.
+		wp_print_inline_script_tag(
+			<<<'JS'
+(() => {
+	const inner = document.currentScript?.parentElement;
+	if ( ! inner ) {
+		return;
+	}
+	const finish = () => inner.removeAttribute( 'data-meh-pending' );
+	window.addEventListener( 'load', () => window.setTimeout( finish, 500 ), { once: true } );
+	window.setTimeout( finish, 10000 );
+	inner.setAttribute( 'data-meh-pending', '' );
+})();
+JS
+		);
+		?>
+
 		<div
 			class="meh-stepper__grid"
 			data-wp-class--is-ready="context.ready"
@@ -381,23 +400,19 @@ $wrapper_attributes = get_block_wrapper_attributes( $wrapper );
 (() => {
 	const inner = document.currentScript?.parentElement;
 	const grid = inner?.querySelector( '.meh-stepper__grid' );
-	if ( ! grid ) {
+	if ( ! grid || ! inner.hasAttribute( 'data-meh-pending' ) ) {
 		return;
 	}
-	const finish = () => inner.removeAttribute( 'data-meh-pending' );
-	window.addEventListener( 'load', () => window.setTimeout( finish, 500 ), { once: true } );
-	window.setTimeout( finish, 10000 );
-	inner.setAttribute( 'data-meh-pending', '' );
 	const reserve = () => {
-		if ( grid.classList.contains( 'is-ready' ) ) {
+		if ( grid.classList.contains( 'is-ready' ) || ! inner.hasAttribute( 'data-meh-pending' ) ) {
 			return;
 		}
 		const heights = Array.from( grid.querySelectorAll( '.meh-stepper__description' ), item => item.offsetHeight );
-		grid.style.setProperty( '--meh-desc-max', Math.max( ...heights ) + 'px' );
-		grid.style.setProperty( '--meh-active-offset', heights[ 0 ] + 'px' );
+		grid.style.setProperty( '--meh-desc-max', Math.max( 0, ...heights ) + 'px' );
+		grid.style.setProperty( '--meh-active-offset', ( heights[ 0 ] || 0 ) + 'px' );
 	};
 	reserve();
-	document.fonts?.ready.then( reserve );
+	document.fonts?.ready?.then( reserve );
 })();
 JS
 		);

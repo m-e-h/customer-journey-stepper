@@ -1,20 +1,26 @@
 # Customer Journey Stepper
 
-A full-width Gutenberg section for walking visitors through a three-to-six-stage journey, pairing each stage's copy with an image. Visitors can click or arrow through the stages on their own, or let an optional autoplay timer handle it. Everything is built on native WordPress Block API v3, dynamic PHP rendering, and the WordPress Interactivity API.
+A full-width Gutenberg section for walking visitors through a 3 to 6 stage journey, pairing each stage's copy with an image. Visitors can click or move through stages with the keyboard, or let an optional autoplay timer advance for them.
+
+Built on native WordPress Block API v3, dynamic PHP rendering, and the WordPress Interactivity API, with no ACF, page builders, jQuery, or third-party front-end libraries.
 
 ## Try the demo
 
-### Live in the browser
+### Live front-end site
 
-Open the hosted WordPress Playground demo directly in your browser (no local setup needed):
+[https://meh.codes/customer-journey-stepper/](https://meh.codes/customer-journey-stepper/)
 
-https://playground.wordpress.net/?blueprint-url=https://martyhelmick.com/customer-journey-stepper/customer-journey-stepper-playground.zip
+A hosted WordPress page behind FastCGI page caching with both style variations (Light with 4-second autoplay, and Dark in manual mode). Use this URL for real front-end checks that WordPress Playground can't measure accurately: Lighthouse, PageSpeed Insights, WebPageTest, no-JS rendering, caching headers, responsive `srcset` and lazy loading, and conditional asset loading (compare against [https://meh.codes/](https://meh.codes/), where zero stepper CSS or JS loads).
 
-That link loads a fresh WordPress Playground instance logged in as admin, installs the built plugin from GitHub Pages, imports four demo WebPs with alt text, and opens `/journey-stepper-demo/` with two journeys: a dark manual one on top, and a light one below that advances every 4.5 seconds. Hit **Edit Page** in the admin bar to try editing the same blocks in Gutenberg.
+### Live editor in WordPress Playground
+
+[Open the interactive WordPress Playground demo](https://playground.wordpress.net/?blueprint-url=https://martyhelmick.com/customer-journey-stepper/customer-journey-stepper-playground.zip) (no local setup needed).
+
+That link boots a fresh WordPress Playground session logged in as admin, installs the built plugin from GitHub Pages, imports four demo WebPs with alt text, and opens `/journey-stepper-demo/` with two steppers: a dark manual one on top, and a light one below that advances every 4.5 seconds. Click **Edit Page** in the admin bar to edit the same blocks in Gutenberg.
 
 ### Run locally with Playground CLI
 
-From the plugin directory, use Node.js 22.22.2+ (22.x), 24.15+ (24.x), or 26+ with npm (I tested the build on Node.js 26.15.1):
+From the plugin directory, use Node.js 22.22.2+ (22.x), 24.15+ (24.x), or 26+ with npm (tested on Node.js 26.15.1):
 
 ```sh
 npm ci
@@ -22,114 +28,125 @@ npm run demo:bundle
 npx @wp-playground/cli@3.1.73 server --blueprint=./customer-journey-stepper-playground.zip
 ```
 
-Once Playground is up, open `/journey-stepper-demo/` at the local address it prints. Use a fresh Playground session each time you re-import.
+Open `/journey-stepper-demo/` at the local address Playground prints. Start a fresh session each time you re-import.
 
-### Install on a WordPress site
+## Installation
 
-Requires WordPress 6.8+ and PHP 7.4+. Upload `customer-journey-stepper.zip` under **Plugins → Add Plugin → Upload Plugin** and activate it. The Playground archive is separate and only wraps the demo environment.
+Requires WordPress 6.8+ and PHP 7.4+.
 
-- `npm run plugin-zip` builds the plugin and zips up the manifest, both blocks, the starter pattern, demo assets, license, and this README.
-- For local development, clone the repo into `wp-content/plugins/customer-journey-stepper`, run `npm ci` and `npm run build`, and activate it. `npm run start` watches and rebuilds while you edit. Compiled files aren't committed.
-- You only need Composer if you want to run the PHP checks.
+- **Plugin ZIP:** Run `npm run plugin-zip` to build `customer-journey-stepper.zip` (manifest, both blocks, starter pattern, demo assets, license, and this README), then upload it under **Plugins → Add Plugin → Upload Plugin** and activate it. The Playground archive is separate and only wraps the demo environment.
+- **Local development:** Clone into `wp-content/plugins/customer-journey-stepper`, run `npm ci && npm run build`, and activate it. Use `npm run start` to watch and rebuild while editing. Compiled files in `build/` aren't committed, and Composer is only needed for PHPCS and PHPUnit.
 
 ## Editing a journey
 
-1. Insert **Customer Journey Stepper** or the **Customer Journey Stepper (4 Stages)** starter pattern. New inserts start full width, while existing alignment choices stay put.
-2. Edit the heading and intro right on the canvas. Use the block toolbar to change the section heading level (stages automatically take the next level down) and align the header left, center, or right.
-3. Click a stage's numbered preview button, or pick a stage by name in List View, to edit its label and description inline. Drag an image into the preview area or use **Upload** / **Media Library**. A 4:3 image fills the frame edge-to-edge, and other aspect ratios scale to fit without getting cropped.
-4. Click the image or its stage to bring up the stage toolbar and **Stage image** sidebar panel. **Replace** swaps the image and **Replace → Reset** clears it. You can keep the Media Library alt text, type an override, or mark the image decorative. Swapping attachments clears the old override and decorative toggle so stale alt text doesn't carry over.
-5. Use **Add stage** below the list or open **Stages** in the toolbar. The block's controls stop at three and six stages. Reorder stages with the mover arrows or drag-and-drop in List View. If a native action takes you outside the range, you can still save a draft. Use **Add stage** to fill a gap. To remove a duplicate, select it and choose the numbered **Stages → Remove stage** command. Warnings about missing labels, descriptions, images, or alt text are advisory.
-6. On the parent block, switch between **Dark** and **Light** styles and turn autoplay on or off. The interval defaults to 5 seconds and adjusts in half-second steps from 2 to 15 seconds. The editor itself stays still while you work.
+1. Insert **Customer Journey Stepper** (starts full width with four starter stages via an inserter block variation, while existing alignment choices stay put) or pick the **Customer Journey Stepper (4 Stages)** unsynced starter pattern.
+2. Edit the heading and intro inline on the canvas. Use the block toolbar to set the section heading level (`H2` to `H4`, with stages automatically stepping one level down) and align the header left, center, or right.
+3. Click any stage's numbered preview button, or select a stage by name in List View, to inspect and edit its label and description inline. Drag an image into the preview frame or use **Upload** / **Media Library**. A 4:3 image fills the frame edge to edge; other aspect ratios scale to fit without cropping.
+4. Click the image or its stage to use **Replace image** (and **Replace image → Reset** to clear it) in the toolbar. Keep the Media Library alt text, type an override, or mark the image decorative from either the **Alt text** toolbar popover or the **Stage image** sidebar panel. Swapping attachments clears the old override and decorative toggle so stale text doesn't carry over.
+5. Add, duplicate, or remove stages via **Add stage** below the list or the **Stages** toolbar menu, and reorder with mover arrows or List View drag-and-drop. The block's controls stop at 3 and 6 stages. If a native action pushes a stepper outside that range, you can still save a draft; use **Add stage** to fill a gap, or select an extra stage and choose **Stages → Remove stage**. Inline warnings for missing labels, descriptions, images, or alt text are advisory.
+6. On the parent block, switch between **Dark** and **Light** styles and toggle autoplay on or off. The interval defaults to 5 seconds and adjusts in 0.5-second steps from 2 to 15 seconds. Autoplay never runs inside the editor.
 
-## Design decisions
+## Key design decisions
 
-### Editing and storage
+### Block architecture, patterns, and FSE
 
-I split the block into a `meh/journey-stepper` parent that only accepts `meh/journey-stage` children so Gutenberg handles each stage's identity, ordering, and content directly.
+I split the block into a `meh/journey-stepper` parent that only accepts `meh/journey-stage` children. Storing stages as inner blocks instead of a JSON array attribute on one block lets Gutenberg handle stage identity, inline `RichText`, List View naming (`__experimentalLabel`), and reordering directly without a custom sidebar repeater.
 
-I left the inner blocks unlocked because `templateLock: 'insert'` prevented List View drag-and-drop. Parent pattern and template locks still take precedence. In `contentOnly` mode, text and image attributes stay editable while structural controls, header alignment, and autoplay settings stay hidden.
+Setting `templateLock: 'insert'` broke List View drag-and-drop, so I left the inner blocks unlocked and enforced the 3 to 6 stage rule in three places: the toolbar/canvas controls stop at 3 and 6; a document-level editor plugin (`src/journey-stepper/validation.js`) checks Visual and Code editors so drafts and autosaves can keep unfinished work while pre-publish confirmation and live updates stay locked until every stepper is valid; and `rest_pre_insert_{$post_type}` enforces the same count on the server for publication, scheduling, private posts, and live updates (including status-only draft transitions and steppers nested inside groups) across posts, pages, synced patterns (`wp_block`), FSE templates (`wp_template`), and template parts (`wp_template_part`). Each stepper counts only its direct `meh/journey-stage` children, matching the renderer.
 
-The Visual and Code editors flag the first stepper outside the three-to-six range. Gutenberg disables final confirmation in the pre-publish panel and blocks live updates until every stepper is valid. Drafts and autosaves can keep unfinished work. The WordPress REST API checks the stage count for publication, scheduling, private posts, and live updates, even when pre-publish checks are off or a request only changes a draft's status. Each stepper counts only its direct Journey Stage children, even inside a Group.
+Parent pattern and template locks take precedence. In `contentOnly` mode, text and image attributes (`role: "content"`) and the **Alt text** toolbar popover stay editable while structural controls, header alignment, and autoplay settings stay hidden. Both blocks share active preview state through React context, each stepper mounts its own Gutenberg `Slot` for the active stage's media picker, and the active index derives synchronously from block selection so preview switches don't bounce in the editor or change which stage starts active on the front end.
 
-Both block entry points share the active editor preview through React context, and each stepper mounts its own Gutenberg Slot where the active stage renders its image picker and preview. The active index is derived synchronously from the selected stage block so closing the previous stage and opening the next happen in the same render without a bounce. Previewing stages in the editor never changes which stage starts active on the front end.
+The parent `save()` outputs only `<InnerBlocks.Content />`, and the child `save()` returns `null`. `src/journey-stepper/render.php` builds the front-end markup on the server: sanitizing inline copy with `wp_kses`, clamping heading levels and intervals, allowlisting header alignment, escaping attributes, capping output at six stages without deleting extra editor blocks, and scoping deterministic IDs per instance with `wp_unique_id()`. Empty steppers render nothing. Images store attachment IDs and resolve through `wp_get_attachment_image()`, keeping environment URLs out of post content while outputting core's responsive `srcset` and a layout-aware `sizes` attribute. The HTML uses no cookies, random IDs, front-end nonces, or follow-up copy requests, so it sits cleanly behind an edge cache.
 
-The parent only saves `InnerBlocks.Content`, and the child's `save()` returns `null`. `src/journey-stepper/render.php` builds one interleaved sequence of stage headings, descriptions, and media regions on the server. It sanitizes inline copy with `wp_kses`, clamps heading levels and autoplay intervals, allowlists header alignment, escapes all attributes, and scopes every ID per instance. Empty steppers render nothing. If an editor ends up with more than six stages, the renderer caps output at six while leaving the extra blocks intact in the editor so nothing gets silently deleted.
-
-Images are stored by attachment ID and resolved with `wp_get_attachment_image()` on the current site. That keeps domain URLs out of block attributes when moving between environments, though copying a pattern across sites in a multisite network still needs matching local attachments. Server rendering also keeps the HTML cache-friendly: no cookies, random IDs, front-end nonces, or follow-up requests for stage copy. The trade-off is that a headless front end would need either the rendered HTML or its own renderer.
+In `block.json`, `style` registers `style-index.css` and `viewScriptModule` registers `view.js` with `@wordpress/interactivity` as its only dependency. On block themes, WordPress only loads those assets on pages that render the block.
 
 ### Interaction and accessibility
 
-I went with a single-open disclosure pattern instead of an ARIA tablist, an ordered list, or radio buttons:
+I went with a single-open disclosure pattern (WAI-ARIA accordion) instead of an ARIA `tablist`, an ordered list, or radio buttons:
 
-- A tablist separates the tab buttons from the descriptions and media panels, which either breaks reading order around rich copy or forces duplicate mobile markup.
-- Wrapping each `<button>` in a heading (`<h3>` or `<h4>`) gives screen reader users a normal heading outline and degrades cleanly without JavaScript. Putting each stage and its media inside an `<ol>` / `<li>` would require `display: contents` to let the desktop media panel span all grid rows, and `display: contents` still strips list semantics in Safari/VoiceOver.
+- An ARIA `tablist` separates tab buttons from `tabpanel` elements. With per-stage descriptions and a responsive layout where mobile places each image under its own copy, a tablist either breaks DOM reading order or forces duplicate mobile markup.
+- Wrapping each `<button>` in a heading (`<h3>` to `<h5>`) gives screen-reader users a normal heading outline and degrades to readable headings, copy, and images with no JavaScript. Putting stages and media inside `<ol>` / `<li>` would need `display: contents` so the desktop media panel can span grid rows, and `display: contents` still strips list semantics in Safari/VoiceOver.
 - Radio inputs carry form semantics ("pick a value") and can't safely wrap links inside descriptions.
 
-Each `<button>` keeps a static accessible name (just the stage label), uses `aria-controls` pointing to its description and media region, stays in the Tab order, and stretches its click target across the full `.meh-stepper__stage` row via `::after` while leaving open descriptions selectable and links clickable. Each media `role="region"` points `aria-labelledby` to its stage's label span.
+Each `<button>` keeps a static accessible name (just the stage label), stays in the Tab order, points `aria-controls` at its description and `role="region"` media panel (`aria-labelledby` the label span), and stretches its click target across the `.meh-stepper__stage` row via `::after` while leaving open descriptions selectable and links clickable.
 
-- **Keyboard and screen readers:** Follows the WAI-ARIA accordion manual-activation pattern: arrow keys move focus to the previous or next stage and wrap (flipping `ArrowLeft` and `ArrowRight` in RTL layouts), **Home** and **End** jump to the ends, and **Enter** or **Space** expands the focused stage. The active stage sets `aria-current="step"` and points `aria-describedby` at its description so screen readers announce the copy automatically both on focus and on activation; collapsed stages point `aria-describedby` at a `hidden` status span ("Completed step." or "Upcoming step."). Keeping button names static and separating focus movement from expansion avoids the duplicate heading announcements that happened in Orca on both Firefox and Chromium when status text mutated inside the button. Automatic advances never steal focus or fire live-region announcements.
-- **Visual states and narrow screens:** Completed stages show checkmarks, the active stage gets a filled badge and expanded copy, and upcoming stages use outlined numbers. Below `52rem`, stages stack as a vertical accordion so every stage label stays visible (avoiding hidden-label WCAG 2.5.3 issues on phones and at 200% zoom) and the active image sits right under its own description, matching the narrow editor layout.
-- **Autoplay:** On wide layouts, the vertical line fills from the active badge toward the next one while completed segments stay filled, and the last stage holds for a full interval before wrapping back to stage 01. Hovering the stepper grid (not the outer full-width section margins), focusing inside the block, switching tabs, or scrolling the grid out of view pauses playback in place and holds the progress bar; once clear, it resumes from the remaining time. Narrow containers (`< 52rem`) disable autoplay so expanding accordion rows don't shift the page while someone is reading. Clicking or selecting any stage stops autoplay for that journey until reload, and `prefers-reduced-motion` turns off autoplay and transitions altogether.
-- **No JavaScript and script failures:** Every stage renders in document order. A short inline script after the grid sets `data-meh-pending` while the view module loads. If the module fails or stalls, the marker expires and every stage becomes readable again. A late module leaves that layout alone. If CSP blocks the inline script, all stages stay visible. Sites using a nonce can supply it through WordPress's `wp_inline_script_attributes` filter. Sites using a CSP hash should refresh it when the inline script changes.
+Keyboard navigation follows the WAI-ARIA accordion manual-activation pattern: arrow keys move focus between stages and wrap (flipping `ArrowLeft` and `ArrowRight` in RTL), **Home** and **End** jump to the ends, and **Enter** or **Space** expands the focused stage. Active stages set `aria-current="step"` and point `aria-describedby` at their description so screen readers announce the copy on focus and activation. Collapsed stages point `aria-describedby` at a `hidden` status span ("Completed step." or "Upcoming step.") and mark collapsed descriptions `inert` so `Shift+Tab` never lands on hidden links. Keeping button names static and separating focus from activation fixed the duplicate heading announcements that happened in Orca on Firefox and Chromium when status text mutated inside the button.
 
-### Styling and layout
+Completed stages show checkmarks, the active stage gets a filled badge and expanded copy, and upcoming stages show outlined numbers. Below `52rem`, stages stack as a vertical accordion so every stage label stays visible (avoiding hidden-label issues on phones and at 200% zoom) and the active image sits directly below its description, matching the narrow editor layout.
 
-Spacing, wide width, and heading styles come from `theme.json` presets. Block supports cover alignment, color, spacing, and typography, with default block background and text rules wrapped in zero-specificity `:where()` selectors so `theme.json` block styles override cleanly. The section heading inherits the theme's own heading element styles and the intro uses `--wp--preset--font-size--large` at `1.5` line height, while stage labels and descriptions respond to the block's typography controls.
+On wide layouts (`>= 52rem`), autoplay fills the active stage's vertical connector over the interval while completed connectors stay filled, and the last stage holds a full interval before wrapping to stage 01. Hovering the stepper grid (not the outer full-width margins), focusing inside the block, switching tabs, or scrolling the grid out of view pauses playback in place and holds the progress bar; once clear, it resumes from the remaining time. Autoplay stays off below `52rem` so expanding rows don't shift the page under someone reading, never steals focus or fires live-region announcements, stops permanently for that instance once the visitor selects a stage, and turns off along with all transitions when `prefers-reduced-motion: reduce` is active.
 
-Default Dark and Light styles use verified color pairs so a low-contrast theme accent (like Twenty Twenty-Five's pale yellow `accent-1`) won't break contrast. A theme can override either palette by setting `settings.custom.journey.dark.accent` and `accentContrast` together (or the `light` pair), plus optional `bg`, `fg`, and `surface` tokens. Upcoming badges use transparent backgrounds, and if an editor picks a custom background or text color through Block Supports, internal borders, surfaces, connectors, and active badges adapt via `currentcolor` and `color-mix()` so everything stays legible on arbitrary swatches. You should still spot-check custom combinations against the real background.
+Every stage renders in document order in the initial HTML for no-JS visitors and SEO. A short inline script before the grid sets `data-meh-pending` before first paint so neither desktop nor streaming mobile layouts flash un-styled stages, and a small post-grid script measures description heights while `view.js` downloads. If the module stalls or fails, the marker clears (500 ms after `load`, with a 10 s ceiling) and every stage becomes readable; a late module leaves that fallback alone.
 
-The layout switches from a single-column accordion to two columns at a container width of `52rem`. On wide screens, I wanted inactive stages to stay compact like the editor and glide open smoothly without animating `grid-template-rows` or causing autoplay CLS. To do that, desktop descriptions sit out of flow, upcoming stages slide via `transform: translateY()`, vertical connectors scale in lockstep via `transform: scaleY()`, and a flexible trailing grid track reserves space for the tallest description so the grid and 4:3 media panel never change height.
+### Styling, theme.json, and zero-CLS layout
 
-The inline script measures the descriptions once and checks again if fonts finish loading before `view.js` is ready. The tallest description sets the reserved space, while the first description sets the gap to the next button. Only `view.js` watches for resizes. A resize during a slow download can therefore leave the initial measurements out of date until the module loads.
+Spacing (`--wp--preset--spacing--*`), wide width (`--wp--style--global--wide-size`), and intro font size (`--wp--preset--font-size--large` at `1.5` line height) come from `theme.json` presets. Block supports cover alignment (`wide`, `full`), anchor, color, padding, top/bottom margin, font size, and line height. Default Dark and Light background and text rules sit in zero-specificity `:where()` selectors so `theme.json` Global Styles override cleanly. The section heading inherits the theme's heading styles, while stage labels and descriptions follow block typography controls.
 
-Inactive media panels stay `display: none` so native `loading="lazy"` defers their images until needed, and desktop swaps fade in with `opacity` where `@starting-style` is supported.
+Default Dark and Light styles ship with verified WCAG 2.2 AA color pairs so a low-contrast theme accent (like Twenty Twenty-Five's pale yellow `accent-1`) won't break contrast. A block theme can override either palette in `theme.json` by setting `settings.custom.journey.dark.accent` and `accentContrast` together (or the `light` pair), plus optional `bg`, `fg`, and `surface` tokens. Upcoming badges use transparent backgrounds, and custom Block Support background or text picks adapt internal borders, surfaces, connectors, and active badges via `currentcolor` and `color-mix()`.
 
-## Verification
+Layout switches from stacked accordion to two columns with a container query (`@container meh-stepper (width >= 52rem)`), so the block adapts to its container inside patterns or columns rather than the browser viewport.
 
-### Incremental page weight
+On wide layouts, animating `grid-template-rows` would trigger layout on every transition and cause autoplay CLS. Instead, descriptions sit out of flow, upcoming stages slide via `transform: translateY()`, connectors scale in lockstep via `transform: scaleY()`, and a trailing grid track reserves space for the tallest description alongside a fixed `4 / 3` media panel so the grid and image frame stay stationary. The post-grid inline script measures descriptions once before hydration (re-checking if fonts finish loading before `view.js` is ready), and `view.js` takes over with batched reads before writes, `ResizeObserver`, and `document.fonts.ready`. Inactive media panels stay `display: none` so native `loading="lazy"` defers their images until needed, and desktop swaps fade in with `opacity` where `@starting-style` is supported.
 
-The current view module is 5,520 bytes (2,197 gzipped) and the stylesheet is 14,220 bytes (2,777 gzipped). WordPress inlined the stylesheet on the local Ipsum demo.
+## Trade-offs
 
-The table below records the earlier baseline before the hydration changes. I compared an empty control page (same title and template) against the two-stepper demo in fresh browser contexts on WordPress 7.2 with Ipsum 1.0. Both journeys reuse the same four images. Byte sizes use `gzip -n -c` for build files and the difference between separately gzipped HTML responses for the document.
+- **Dynamic PHP rendering vs. static saved HTML:** Keeping front-end markup in `render.php` prevents save-validation breakages when the layout evolves, but a headless front end would need either the rendered HTML or its own renderer.
+- **Attachment IDs vs. stored URLs:** Storing `mediaId` avoids baking environment domains into post content and enables responsive `srcset`/`sizes`, but copying serialized block markup between sites in a multisite network still needs matching local attachments.
+- **JS measurement vs. CSS `grid-template-rows` transitions:** Measuring description and stage heights adds JS over a pure CSS transition, and a viewport resize during a slow download leaves the initial measurements stale until `view.js` loads. Worth it to keep every transition on `transform` and `opacity` with zero CLS across load, font swaps, and autoplay.
+- **Inline bootstrap scripts vs. strict CSP:** The pre-grid pending script and post-grid measurement script prevent a flash of open stages and hydration CLS, though sites with a strict Content Security Policy need to supply a nonce via WordPress's `wp_inline_script_attributes` filter or refresh their script hashes when either snippet changes. If CSP blocks them, all stages stay visible safely.
+- **Interactivity API vs. vanilla JS:** The block's own ES module is 2,197 B gzipped and uses core's SSR/hydration model, though on a page that doesn't already use another interactive core block (like Navigation), WordPress also loads the shared 17,345 B gzipped Interactivity API runtime.
+- **Unlocked inner blocks:** Leaving inner blocks unlocked keeps List View drag-and-drop working, at the cost of allowing native paste or duplicate actions to temporarily step outside 3 to 6 stages until editor/REST validation catches them on publish or live update.
+- **Manual activation and narrow-screen autoplay off:** Requiring Enter or Space after arrowing adds a keypress for sighted keyboard users, and disabling autoplay below `52rem` means mobile visitors don't get automatic cycling. Both protect screen-reader clarity and prevent layout jumps while reading.
+- **Custom color swatches:** `currentcolor` and `color-mix()` keep custom Block Support colors readable across typical palettes, though unusual custom background/text combinations still need a quick contrast spot-check.
 
-| Item | Original | Gzip or encoded image |
+## Performance and verification
+
+### Page weight
+
+The current compiled assets (`gzip -n -c`) are **5,520 B** raw (**2,197 B** gzipped) for `build/journey-stepper/view.js` and **14,220 B** raw (**2,777 B** gzipped) for `build/journey-stepper/style-index.css`, totaling **19,740 B** raw (**4,974 B** gzipped). WordPress inlined the stylesheet on the local Ipsum demo.
+
+To measure full page impact, I compared an empty control page (same title and template) against the two-stepper demo in fresh browser contexts on WordPress 7.2 with Ipsum 1.0, where both journeys reuse the same four WebP attachments. The table below records that earlier baseline before the final hydration and screen-reader commits (which added +309 B raw / +85 B gzipped to `view.js` and +1,771 B raw / +43 B gzipped to `style-index.css`):
+
+| Item | Raw | Gzip or encoded image |
 | --- | ---: | ---: |
-| `build/journey-stepper/view.js` | 5,211 | 2,112 |
-| `build/journey-stepper/style-index.css` | 12,449 | 2,734 |
-| Both plugin assets | 17,660 | 4,846 |
-| WordPress Interactivity API runtime, shared | 46,447 | 17,345 |
-| Additional HTML, **including inline CSS** | 36,504 | 4,947 |
-| First WebP (`768×576`, 1280px and 390px at DPR 1) | 15,564 | 15,564 |
+| `build/journey-stepper/view.js` (baseline) | 5,211 B | 2,112 B |
+| `build/journey-stepper/style-index.css` (baseline) | 12,449 B | 2,734 B |
+| Both plugin assets (baseline) | 17,660 B | 4,846 B |
+| WordPress Interactivity API runtime (shared) | 46,447 B | 17,345 B |
+| Additional HTML, **including inline CSS** | 36,504 B | 4,947 B |
+| First WebP (`768×576`, 1280px and 390px at DPR 1) | 15,564 B | 15,564 B |
 
-The initial weight increase in that baseline was **57,279 B** raw and **22,623 B gzipped** at both 1280px and 390px. Adding a layout-aware `sizes` attribute lets desktop pick the `768×576` WebP instead of the full `800×600` file. Those totals count the HTML diff, one view module, and one WebP (the CSS is already inlined in the HTML). Ipsum's navigation block already loads the Interactivity API runtime on both pages; on a page that doesn't otherwise use it, allow another 17,345 B gzipped.
+That baseline added **57,279 B** raw and **22,623 B** gzipped on initial load at both 1280px and 390px (HTML diff, one view module, and one WebP, since the CSS is inlined in the HTML). Ipsum's navigation block already loads the Interactivity API runtime on both pages; on a page that doesn't otherwise use it, allow another 17,345 B gzipped.
 
-Resource Timing showed two extra non-blocking requests on initial load, and the control page loaded no stepper CSS or JS. The first image in each stepper loads eagerly with `sizes` matched to the 7/12 desktop panel, and I leave `fetchpriority` unset at block render time so WordPress core's `wp_filter_content_tags()` decides `fetchpriority="high"` across the whole page. That way a stepper leading the page gets promoted automatically, while one placed below a hero doesn't fight the hero for LCP bandwidth.
+Resource Timing showed two extra non-blocking requests on initial load, and the control page loaded zero stepper CSS or JS. The active stage image loads eagerly while inactive stages use `loading="lazy"`. Matching `sizes` to the 7/12 desktop panel lets desktop pick the `768×576` WebP instead of the full `800×600` file. I leave `fetchpriority` unset at render time so WordPress core's `wp_filter_content_tags()` promotes a stepper leading the page automatically without fighting a hero image when placed further down.
 
-### Load and playback
+### Lighthouse, CLS, and playback
 
-Playwright delays `view.js` at 900, 960, 1024, and 1280px and checks the grid height, button positions, following section, and layout-shift entries. Extra cases cover five, six, and ten lines of copy in active and inactive stages.
+Lighthouse 13.9.1 cold runs on the live demo at [meh.codes/customer-journey-stepper/](https://meh.codes/customer-journey-stepper/) (two consecutive runs per preset, both identical; SEO omitted since the demo page is `noindex`) alongside a local Studio control vs. demo check on WordPress 7.2 with Ipsum 1.0:
 
-The earlier Lighthouse 13.9.1 baseline used one cold run per preset on the local Studio site. The LCP element differs between the empty control and demo pages on desktop, so these aren't a head-to-head speed claim.
+| Page | Performance | Accessibility | Best Practices | LCP | CLS | TBT |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Live demo, mobile | 100 | 100 | 100 | 1.1 s | 0 | 0 ms |
+| Live demo, desktop | 100 | 100 | 100 | 0.3 s | 0 | 0 ms |
+| Local Studio control, mobile | 89 | 100 | 100 | 3.8 s | 0 | 0 ms |
+| Local Studio demo, mobile | 87 | 100 | 100 | 4.1 s | 0 | 0 ms |
+| Local Studio control, desktop | 100 | 95 | 100 | 0.7 s | 0.00014 | 0 ms |
+| Local Studio demo, desktop | 100 | 96 | 100 | 0.4 s | 0.00014 | 0 ms |
 
-| Page | Performance | Accessibility | LCP | CLS | TBT |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile control | 88 | 100 | 3.9 s | 0 | 0 ms |
-| Mobile demo | 86 | 100 | 4.2 s | 0 | 0 ms |
-| Desktop control | 100 | 96 | 0.8 s | 0.00014 | 0 ms |
-| Desktop demo | 100 | 96 | 0.4 s | 0.00014 | 0 ms |
+On the live demo, the active stage WebP (`stage-01-capture-768x576.webp`) is the LCP element on both mobile and desktop with WordPress core adding `fetchpriority="high"` automatically, `0` CLS, and `0 ms` TBT. On the local Studio site, the `0.00014` desktop CLS and `95`/`96` desktop accessibility scores come from Ipsum's header navigation (the same `list` audit fails on the empty control page, and desktop LCP hits different elements on the empty and demo pages, so those aren't a head-to-head speed claim). The plugin adds zero render-blocking requests and `0 ms` TBT across every preset.
 
-The 0.00014 desktop CLS and 96 desktop accessibility score both come from Ipsum's header navigation and match the empty control page identically. The plugin added zero render-blocking requests and 0 ms TBT across both presets. Delaying the theme webfonts separately used to move the media panel by 30–38px before the copy-sizing fix; the Playwright regression test now checks for under 1px of movement at 390, 1024, and 1350px.
+Playwright tests lock in the CLS and playback behavior directly. One suite delays `view.js` at 900, 960, 1024, and 1280px (including 5, 6, and 10 lines of copy in active and inactive stages) and checks grid height, button positions, following section position, and zero layout-shift entries. Another delays theme webfonts at 390, 1024, and 1350px and checks for under 1px of panel movement (down from 30 to 38px before the copy-sizing fix).
 
-Before the layout work, unprompted playback shifted controls by 396px at 390px and 97px at 1280px (largest mobile shift entry: 0.334). At 1280px, the Playwright test now watches two full autoplay cycles, checks that inactive stages stay compact while the grid and media panel stay still, and verifies zero layout-shift entries from the grid. At 390px, it checks that every stage label stays visible, the active image sits between its description and the next stage, and autoplay stays off below `52rem` (resuming and stopping cleanly across resizes).
+Before the transform-only layout work, unprompted playback shifted controls by 396px at 390px (largest shift entry: 0.334) and 97px at 1280px. At 1280px, Playwright now watches two full autoplay cycles and verifies compact inactive stages, stationary grid and media frames, and zero layout-shift entries. At 390px, it verifies every stage label stays visible, the active image sits between its description and the next stage, and autoplay stays off below `52rem` (resuming and stopping cleanly across resizes).
 
-### Accessibility
+### Accessibility checks
 
-- axe-core 4.14.1 scoped to both instances reported zero WCAG 2.2 A/AA violations at 320, 390, 640, and 1280px. Contrast checks cover both variations under Ipsum, Twenty Twenty-Four 1.7, and Twenty Twenty-Five 1.6 palettes, plus custom `.has-background` / `.has-text-color` overrides.
-- At 200% zoom on a 1280px window (640px CSS viewport), every stage expands cleanly with no horizontal scrolling and the active image sits directly below its description. Chromium forced-colors emulation keeps the 3px focus ring, completion checkmark, and distinct active badge.
-- Tested live with **Orca 51.2** (AT-SPI2 2.62.2) on Linux across Chromium and Firefox. That pass caught repeated heading announcements from mutating status text inside the button and missed stage descriptions in Focus mode, which led to static button labels, `aria-current="step"`, `aria-describedby` wiring, and manual-activation arrow navigation. Verified landmarks, media region naming, decorative image skipping (`alt=""`), `inert` link skipping, silent autoplay / focus pause, and Gutenberg editor control labels.
-- **Still open for manual verification:** Repeat the screen-reader pass with **NVDA** and **VoiceOver** (Tab, arrows, Home, End, Enter, Space) and verify zoom and high contrast on a real Windows machine.
+- axe-core 4.14.1 scoped to both steppers reported zero WCAG 2.2 A/AA violations at 320, 390, 640, and 1280px. Contrast checks cover both variations under Ipsum, Twenty Twenty-Four 1.7, and Twenty Twenty-Five 1.6 palettes, plus custom `.has-background` and `.has-text-color` overrides.
+- At 200% zoom on a 1280px window (640px CSS viewport), every stage expands cleanly with no horizontal scroll and the active image sits below its description. Chromium forced-colors emulation keeps the 3px focus ring, completion checkmark, and distinct active badge.
+- Tested live with **Orca 51.2** (AT-SPI2 2.62.2) on Linux across Chromium and Firefox. That pass caught repeated heading announcements from mutating button text and skipped stage descriptions in Focus mode, which led to static button labels, `aria-current="step"`, `aria-describedby` wiring, and manual-activation arrow keys. Also verified landmarks, media region naming, decorative image skipping (`alt=""`), `inert` link skipping, silent autoplay / focus pause, and Gutenberg editor control labels.
+- Still open for manual verification: repeat the screen-reader pass with **NVDA** and **VoiceOver** (Tab, arrows, Home, End, Enter, Space) and check 200% zoom and high contrast on a real Windows machine.
 
-### Run the checks
+### Running the checks
 
 ```sh
 npm ci
@@ -145,10 +162,21 @@ WP_BASE_URL=http://localhost:8882 npm run test:e2e
 
 PHPUnit uses `WP_TESTS_DIR` when set, falls back to an enclosing WordPress install (like Studio), and uses lightweight stubs when run standalone.
 
-Playwright targets `/journey-stepper-demo/` by default (override with `STEPPER_DEMO_PATH`) and picks up `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, system `/usr/bin/chromium`, or Playwright's bundled browser. To include the editor tests, point `WP_STORAGE_STATE` at a private storage-state file from a logged-in editor on the same disposable site, kept outside the repo and web root. The editor tests expect an English UI, the iframe canvas, at least two images in the Media Library, and permission to create and delete temporary drafts and test private publication.
+Playwright targets `/journey-stepper-demo/` by default (override with `STEPPER_DEMO_PATH`) and picks up `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, system `/usr/bin/chromium`, or Playwright's bundled browser. To include the editor tests, point `WP_STORAGE_STATE` at a private storage-state file from a logged-in editor on the same disposable site, kept outside the repo and web root. The editor tests expect an English UI, the iframe canvas, at least two Media Library images, and permission to create and delete temporary drafts and test private publication.
 
-## Future changes
+## Handling breaking changes (block deprecations)
 
-Since front-end markup lives in `render.php`, layout and HTML tweaks don't invalidate saved posts. If an attribute or saved inner-block shape ever needs a breaking change, I'd add backwards-compatible attribute reading in `render.php` first, keep the old schema and `save()` in a Gutenberg `deprecated` entry with a `migrate` function, and add serialized fixtures for both versions. For a rollout across hundreds of pages, I'd dry-run `parse_blocks()` and `serialize_blocks()` on a staging copy, verify the diff, and migrate in recoverable batches.
+Because front-end HTML lives in `render.php`, layout, styling, and accessibility updates don't invalidate saved posts. If an attribute or saved inner-block shape ever needs a breaking change once the block is live on hundreds of pages, I'd handle it in four steps:
 
-Before shipping this to production, I'd finish the manual NVDA/VoiceOver and Windows High Contrast checks, test long translated copy and RTL pages in a full RTL locale, run the matrix of supported WordPress versions in CI, and test the block inside real FSE templates, synced patterns, and locked layouts with the production theme and Media Library.
+1. Add backwards-compatible attribute reading in `render.php` first so existing pages keep rendering before any content is migrated.
+2. Keep the old `attributes` schema and `save()` in a Gutenberg `deprecated` entry with `isEligible()` and `migrate()` functions (needed because dynamic blocks returning `null` or `<InnerBlocks.Content />` won't fail markup validation on attribute-only changes) so opening a post in the editor upgrades it cleanly without a block validation warning.
+3. Add serialized block markup fixtures covering both versions in PHPUnit (and JS tests for client migration logic).
+4. Dry-run a WP-CLI migration using `parse_blocks()` and `serialize_blocks()` on a staging copy (per site across multisite), review the diff, and migrate in recoverable batches.
+
+## Next steps for production
+
+- Finish manual testing in **NVDA** (Windows), **VoiceOver** (macOS/iOS), and real Windows High Contrast mode.
+- Validate the block inside the production block theme, real FSE templates, synced/unsynced patterns, and locked layouts, and decide how shared media should work if patterns are copied across sites in multisite.
+- Test longer translated copy and full RTL locales end to end (Playwright currently exercises RTL via `dir="rtl"` on English demo copy).
+- Add CI workflows running `lint:js`, `lint:css`, `composer phpcs`, PHPUnit, and Playwright across the supported WordPress and PHP version matrix (current CI only builds and deploys the Playground demo).
+- Align the inline bootstrap scripts with production CSP headers (nonce via `wp_inline_script_attributes` or script hashes) if strict `script-src` is enforced.
