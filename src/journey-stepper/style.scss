@@ -176,7 +176,6 @@
 	text-align: start;
 	cursor: pointer;
 	border-radius: 0.375rem;
-	transition: opacity 0.2s ease, transform 0.2s ease;
 
 	&:focus-visible {
 		outline: 2px solid var(--meh-accent);
@@ -201,9 +200,6 @@
 	font-variant-numeric: tabular-nums;
 	color: var(--meh-fg);
 	background-color: transparent;
-	transition:
-		transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-		border-color 0.22s ease;
 }
 
 .meh-stepper__check {
@@ -216,9 +212,6 @@
 	min-width: 0;
 	padding-block-start: max(0px, calc((var(--meh-marker-size) - 1.3em) / 2));
 	overflow-wrap: break-word;
-	transition:
-		color 0.25s ease,
-		transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Stage visual states only apply when interactive scripting is enabled so
@@ -229,10 +222,6 @@
 
 		.meh-stepper__number {
 			color: var(--meh-upcoming);
-			transition:
-				transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-				border-color 0.22s ease,
-				color 0.22s ease;
 		}
 
 		.meh-stepper__label {
@@ -452,14 +441,12 @@
 				opacity: 0;
 				visibility: hidden;
 				pointer-events: none;
-				transform: translateY(-0.375rem);
 			}
 
 			.meh-stepper__stage.is-active .meh-stepper__description {
 				opacity: 1;
 				visibility: visible;
 				pointer-events: auto;
-				transform: translateY(0);
 			}
 
 			/* Scale each connector in lockstep with the sliding stages using
@@ -490,31 +477,6 @@
 				transform-origin: top;
 			}
 
-			&.is-ready {
-
-				.meh-stepper__stage {
-					transition: transform var(--meh-stage-ease);
-				}
-
-				.meh-stepper__connector {
-					transition: transform var(--meh-stage-ease), background-color 0.25s ease;
-				}
-
-				.meh-stepper__description {
-					transition:
-						opacity 0.2s ease,
-						transform 0.25s ease,
-						visibility 0s linear 0.25s;
-				}
-
-				.meh-stepper__stage.is-active .meh-stepper__description {
-					transition:
-						opacity 0.3s ease 0.1s,
-						transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.08s,
-						visibility 0s;
-				}
-			}
-
 			/* Keep a consistent line length across fallback and theme fonts. */
 			.meh-stepper__description p {
 				max-inline-size: 38ch;
@@ -525,15 +487,52 @@
 				grid-row: 1 / -1;
 				align-self: start;
 				margin-block: 0;
-				transition: opacity 0.35s ease;
 			}
 
-			/* Only the visible panel participates in layout. Native lazy loading
-			 * can then defer hidden images until a visitor selects their stage. */
-			@starting-style {
+			/* Gate all desktop transitions behind reduced-motion opt-in and
+			 * restrict animated properties to transform and opacity only. */
+			@media (prefers-reduced-motion: no-preference) {
 
-				&.is-ready .meh-stepper__media.is-active {
-					opacity: 0;
+				.meh-stepper__description {
+					transform: translateY(-0.375rem);
+				}
+
+				.meh-stepper__stage.is-active .meh-stepper__description {
+					transform: translateY(0);
+				}
+
+				&.is-ready {
+
+					.meh-stepper__stage {
+						transition: transform var(--meh-stage-ease);
+					}
+
+					.meh-stepper__connector {
+						transition: transform var(--meh-stage-ease);
+					}
+
+					.meh-stepper__description {
+						transition: opacity 0.2s ease, transform 0.25s ease;
+					}
+
+					.meh-stepper__stage.is-active .meh-stepper__description {
+						transition:
+							opacity 0.3s ease 0.1s,
+							transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+					}
+				}
+
+				.meh-stepper__media {
+					transition: opacity 0.35s ease;
+				}
+
+				/* Only the visible panel participates in layout. Native lazy loading
+				 * can then defer hidden images until a visitor selects their stage. */
+				@starting-style {
+
+					&.is-ready .meh-stepper__media.is-active {
+						opacity: 0;
+					}
 				}
 			}
 		}
@@ -570,6 +569,10 @@
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
 
+	.meh-stepper__grid.is-ready .meh-stepper__number {
+		transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
 	.meh-stepper__grid.is-ready
 	.meh-stepper__stage:not(.is-active)
 	.meh-stepper__trigger:hover {
@@ -580,31 +583,11 @@
 	}
 }
 
-/* Respect prefers-reduced-motion: remove all transitions and movement. */
+/* Hide autoplay progress track when reduced motion is preferred. */
 @media (prefers-reduced-motion: reduce) {
 
 	.meh-stepper__progress {
 		display: none;
-	}
-
-	.meh-stepper__stage,
-	.meh-stepper__connector,
-	.meh-stepper__description,
-	.meh-stepper__stage.is-active .meh-stepper__description {
-		transition: none;
-	}
-
-	.meh-stepper__description {
-		transform: none;
-	}
-
-	.meh-stepper__trigger,
-	.meh-stepper__number,
-	.meh-stepper__label,
-	.meh-stepper__media,
-	.meh-stepper__media.is-active {
-		transition: none;
-		transform: none;
 	}
 }
 

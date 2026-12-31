@@ -271,6 +271,103 @@ test.describe( 'Customer Journey Stepper', () => {
 			await page.waitForTimeout( autoplayInterval + 500 );
 			await expect( stages.nth( 0 ) ).toHaveClass( /\bis-active\b/ );
 		} );
+
+		test( 'disables all CSS transitions on keyboard navigation under reduced motion', async ( {
+			page,
+		} ) => {
+			await page.setViewportSize( { width: 1280, height: 900 } );
+			await page.goto( DEMO_PATH );
+
+			const stepper = page
+				.locator( '.wp-block-meh-journey-stepper' )
+				.first();
+			const grid = stepper.locator( '.meh-stepper__grid' );
+			await expect( grid ).toHaveClass( /\bis-ready\b/ );
+
+			await grid.evaluate( ( el ) => {
+				window.__mehTransitionRuns = [];
+				el.addEventListener( 'transitionrun', ( event ) => {
+					window.__mehTransitionRuns.push( {
+						className: event.target.className,
+						propertyName: event.propertyName,
+					} );
+				} );
+			} );
+
+			const triggers = stepper.locator( '.meh-stepper__trigger' );
+			await triggers.nth( 0 ).focus();
+			await page.keyboard.press( 'ArrowDown' );
+			await expect( triggers.nth( 1 ) ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+			await page.waitForTimeout( 100 );
+
+			const { runs, nonZeroDurations } = await grid.evaluate( ( el ) => {
+				const nodes = el.querySelectorAll(
+					'.meh-stepper__stage, .meh-stepper__connector, .meh-stepper__description, .meh-stepper__trigger, .meh-stepper__number, .meh-stepper__label, .meh-stepper__media'
+				);
+				const found = [];
+				for ( const node of nodes ) {
+					const durations = window
+						.getComputedStyle( node )
+						.transitionDuration.split( ',' )
+						.map( ( value ) => parseFloat( value ) || 0 );
+					if ( durations.some( ( seconds ) => seconds > 0 ) ) {
+						found.push( {
+							className: node.className,
+							transition:
+								window.getComputedStyle( node ).transition,
+						} );
+					}
+				}
+				return {
+					runs: window.__mehTransitionRuns,
+					nonZeroDurations: found,
+				};
+			} );
+
+			expect( runs ).toEqual( [] );
+			expect( nonZeroDurations ).toEqual( [] );
+		} );
+	} );
+
+	test( 'restricts desktop transitions to transform and opacity only', async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width: 1280, height: 900 } );
+		await page.goto( DEMO_PATH );
+
+		const grid = page.locator( '.meh-stepper__grid' ).first();
+		await expect( grid ).toHaveClass( /\bis-ready\b/ );
+
+		const disallowed = await grid.evaluate( ( el ) => {
+			const allowed = new Set( [ 'none', 'transform', 'opacity' ] );
+			const nodes = el.querySelectorAll( '*' );
+			const bad = [];
+			for ( const node of nodes ) {
+				const style = window.getComputedStyle( node );
+				const props = style.transitionProperty
+					.split( ',' )
+					.map( ( value ) => value.trim() );
+				const durations = style.transitionDuration
+					.split( ',' )
+					.map( ( value ) => parseFloat( value ) || 0 );
+				props.forEach( ( prop, index ) => {
+					const duration = durations[ index % durations.length ];
+					if ( duration > 0 && ! allowed.has( prop ) ) {
+						bad.push( {
+							className: node.className,
+							prop,
+							duration,
+						} );
+					}
+				} );
+			}
+			return bad;
+		} );
+
+		expect( disallowed ).toEqual( [] );
 	} );
 
 	test.describe( 'progressive enhancement without JavaScript', () => {

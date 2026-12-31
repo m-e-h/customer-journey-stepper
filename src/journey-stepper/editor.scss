@@ -55,8 +55,11 @@
 			border-inline-start-color: var(--meh-accent);
 		}
 	}
+}
 
-	.meh-stepper__description {
+@media (prefers-reduced-motion: no-preference) {
+
+	.meh-stepper-editor__stages .meh-stepper__description {
 		animation: meh-stepper-editor-fade 0.16s ease;
 	}
 }
@@ -88,7 +91,6 @@
 	font-weight: 600;
 	line-height: 1.2;
 	cursor: pointer;
-	transition: border-color 0.2s ease, color 0.2s ease;
 
 	&:hover {
 		border-color: var(--meh-accent);
@@ -204,13 +206,6 @@
 
 	.meh-stepper-editor__add-stage {
 		order: 2;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-	.meh-stepper-editor__stages .meh-stepper__description {
-		animation: none;
 	}
 }
 
