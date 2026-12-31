@@ -127,6 +127,86 @@ test( 'editors can reorder, add, duplicate and remove within bounds', async ( {
 	await expect( remove ).toBeDisabled();
 } );
 
+test( 'locks saving when native actions push stage count outside 3 to 6 and unlocks once repaired', async ( {
+	page,
+} ) => {
+	const root = await insertStepper( page );
+	const stages = root.locator( '.meh-stepper__stage' );
+	const isLocked = () =>
+		page.evaluate( () =>
+			window.wp.data.select( 'core/editor' ).isPostSavingLocked()
+		);
+
+	expect( await isLocked() ).toBe( false );
+
+	// Native duplicate past 6 stages locks saving and shows a one-click fix.
+	await page.evaluate( () => {
+		const { blocks, data } = window.wp;
+		const parent = data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.find( ( block ) => block.name === 'meh/journey-stepper' );
+		data.dispatch( 'core/block-editor' ).insertBlocks(
+			[
+				blocks.createBlock( 'meh/journey-stage' ),
+				blocks.createBlock( 'meh/journey-stage' ),
+				blocks.createBlock( 'meh/journey-stage' ),
+			],
+			parent.innerBlocks.length,
+			parent.clientId
+		);
+	} );
+	await expect( stages ).toHaveCount( 7 );
+	await expect.poll( isLocked ).toBe( true );
+	const notice = root.locator( '.meh-stepper-editor__notice' );
+	await expect( notice ).toContainText( 'Remove 1 extra stage' );
+	await notice.getByRole( 'button', { name: 'Remove extra stage' } ).click();
+	await expect( stages ).toHaveCount( 6 );
+	await expect.poll( isLocked ).toBe( false );
+	await expect( notice ).toHaveCount( 0 );
+
+	// Native removal below 3 stages locks saving until repaired or deleted.
+	await page.evaluate( () => {
+		const { data } = window.wp;
+		const parent = data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.find( ( block ) => block.name === 'meh/journey-stepper' );
+		data.dispatch( 'core/block-editor' ).removeBlocks(
+			parent.innerBlocks.slice( 2 ).map( ( stage ) => stage.clientId )
+		);
+	} );
+	await expect( stages ).toHaveCount( 2 );
+	await expect.poll( isLocked ).toBe( true );
+	await expect( notice ).toContainText( 'Add 1 more stage' );
+	await notice.getByRole( 'button', { name: 'Add stage' } ).click();
+	await expect( stages ).toHaveCount( 3 );
+	await expect.poll( isLocked ).toBe( false );
+
+	// Removing a broken stepper releases its save lock cleanly.
+	await page.evaluate( () => {
+		const { data } = window.wp;
+		const parent = data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.find( ( block ) => block.name === 'meh/journey-stepper' );
+		data.dispatch( 'core/block-editor' ).removeBlocks( [
+			parent.innerBlocks[ 2 ].clientId,
+		] );
+	} );
+	await expect( stages ).toHaveCount( 2 );
+	await expect.poll( isLocked ).toBe( true );
+	await page.evaluate( () => {
+		const { data } = window.wp;
+		const parent = data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.find( ( block ) => block.name === 'meh/journey-stepper' );
+		data.dispatch( 'core/block-editor' ).removeBlock( parent.clientId );
+	} );
+	await expect.poll( isLocked ).toBe( false );
+} );
+
 test( 'locked patterns keep ownership of structure and playback', async ( {
 	page,
 } ) => {

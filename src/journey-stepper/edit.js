@@ -17,9 +17,9 @@ import {
 	Slot,
 	ToggleControl,
 } from '@wordpress/components';
-import { useDispatch, useSelect } from '@wordpress/data';
-import { useEffect, useMemo, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { StepperEditorContext } from './context';
 import StageMenu, { MIN_STAGES, MAX_STAGES } from './stage-menu';
@@ -43,21 +43,27 @@ export default function Edit( {
 
 	const [ activeIndex, setActiveIndex ] = useState( 0 );
 	const mode = useBlockEditingMode();
+	const registry = useRegistry();
+	const hasCountLockRef = useRef( false );
 	const { replaceInnerBlocks, selectBlock } = useDispatch( blockEditorStore );
 
-	const { stages, selectedBlockClientId, parentLock } = useSelect(
-		( select ) => {
-			const editor = select( blockEditorStore );
-			return {
-				stages: editor.getBlocks( clientId ),
-				parentLock: editor.getTemplateLock(
-					editor.getBlockRootClientId( clientId )
-				),
-				selectedBlockClientId: editor.getSelectedBlockClientId(),
-			};
-		},
-		[ clientId ]
-	);
+	const { stages, selectedBlockClientId, parentLock, isPreviewMode } =
+		useSelect(
+			( select ) => {
+				const editor = select( blockEditorStore );
+				return {
+					stages: editor.getBlocks( clientId ),
+					parentLock: editor.getTemplateLock(
+						editor.getBlockRootClientId( clientId )
+					),
+					selectedBlockClientId: editor.getSelectedBlockClientId(),
+					isPreviewMode: Boolean(
+						editor.getSettings()?.isPreviewMode
+					),
+				};
+			},
+			[ clientId ]
+		);
 
 	const stageClientIds = useMemo(
 		() => stages.map( ( stage ) => stage.clientId ),
@@ -95,6 +101,87 @@ export default function Edit( {
 
 	const canManage = mode === 'default' && ! parentLock;
 	const canAddStage = canManage && stages.length < MAX_STAGES;
+	const missingStages = Math.max( 0, MIN_STAGES - stages.length );
+	const excessStages = Math.max( 0, stages.length - MAX_STAGES );
+	const lockKey = `meh-journey-stepper-count-${ clientId }`;
+
+	let countError = '';
+	if ( missingStages > 0 ) {
+		countError = sprintf(
+			/* translators: 1: minimum stage count, 2: number of stages still needed. */
+			_n(
+				'Customer Journey Stepper requires at least %1$d stages. Add %2$d more stage before saving.',
+				'Customer Journey Stepper requires at least %1$d stages. Add %2$d more stages before saving.',
+				missingStages,
+				'customer-journey-stepper'
+			),
+			MIN_STAGES,
+			missingStages
+		);
+	} else if ( excessStages > 0 ) {
+		countError = sprintf(
+			/* translators: 1: maximum stage count, 2: number of extra stages to remove. */
+			_n(
+				'Customer Journey Stepper supports at most %1$d stages. Remove %2$d extra stage before saving.',
+				'Customer Journey Stepper supports at most %1$d stages. Remove %2$d extra stages before saving.',
+				excessStages,
+				'customer-journey-stepper'
+			),
+			MAX_STAGES,
+			excessStages
+		);
+	}
+
+	// Keep List View reordering unlocked while preventing out-of-bounds
+	// stage counts created via native Duplicate/Delete from being saved.
+	useEffect( () => {
+		if ( isPreviewMode ) {
+			return;
+		}
+		const editor = registry.dispatch( 'core/editor' );
+		const notices = registry.dispatch( 'core/notices' );
+
+		if ( countError ) {
+			hasCountLockRef.current = true;
+			editor?.lockPostSaving?.( lockKey );
+			notices?.createErrorNotice?.( countError, {
+				id: lockKey,
+				isDismissible: false,
+				actions: [
+					{
+						label: __(
+							'Select stepper',
+							'customer-journey-stepper'
+						),
+						onClick: () => selectBlock( clientId ),
+					},
+				],
+			} );
+		} else if ( hasCountLockRef.current ) {
+			hasCountLockRef.current = false;
+			editor?.unlockPostSaving?.( lockKey );
+			notices?.removeNotice?.( lockKey );
+		}
+	}, [
+		countError,
+		isPreviewMode,
+		lockKey,
+		clientId,
+		registry,
+		selectBlock,
+	] );
+
+	useEffect( () => {
+		return () => {
+			if ( hasCountLockRef.current ) {
+				hasCountLockRef.current = false;
+				registry
+					.dispatch( 'core/editor' )
+					?.unlockPostSaving?.( lockKey );
+				registry.dispatch( 'core/notices' )?.removeNotice?.( lockKey );
+			}
+		};
+	}, [ lockKey, registry ] );
 
 	function appendStage() {
 		if ( ! canAddStage ) {
@@ -103,6 +190,45 @@ export default function Edit( {
 		const stage = createBlock( 'meh/journey-stage' );
 		replaceInnerBlocks( clientId, [ ...stages, stage ] );
 		selectBlock( stage.clientId );
+	}
+
+	function trimStages() {
+		if ( ! canManage || stages.length <= MAX_STAGES ) {
+			return;
+		}
+		const kept = stages.slice( 0, MAX_STAGES );
+		replaceInnerBlocks( clientId, kept );
+		selectBlock( kept[ kept.length - 1 ].clientId );
+	}
+
+	let noticeActions;
+	if ( canManage && countError ) {
+		if ( missingStages > 0 ) {
+			noticeActions = [
+				{
+					label: __( 'Add stage', 'customer-journey-stepper' ),
+					onClick: appendStage,
+					variant: 'secondary',
+				},
+			];
+		} else {
+			noticeActions = [
+				{
+					label:
+						excessStages === 1
+							? __(
+									'Remove extra stage',
+									'customer-journey-stepper'
+								)
+							: __(
+									'Remove extra stages',
+									'customer-journey-stepper'
+								),
+					onClick: trimStages,
+					variant: 'secondary',
+				},
+			];
+		}
 	}
 	const contextValue = useMemo(
 		() => ( {
@@ -236,37 +362,14 @@ export default function Edit( {
 
 			<section { ...blockProps }>
 				<div className="meh-stepper__inner">
-					{ stages.length < MIN_STAGES && (
+					{ countError && (
 						<Notice
-							status="warning"
+							status="error"
 							isDismissible={ false }
 							className="meh-stepper-editor__notice"
+							actions={ noticeActions }
 						>
-							{ sprintf(
-								/* translators: %d: minimum number of journey stages */
-								__(
-									'Customer Journey Stepper requires at least %d stages. Use the Stages menu in the block toolbar to add more.',
-									'customer-journey-stepper'
-								),
-								MIN_STAGES
-							) }
-						</Notice>
-					) }
-
-					{ stages.length > MAX_STAGES && (
-						<Notice
-							status="warning"
-							isDismissible={ false }
-							className="meh-stepper-editor__notice"
-						>
-							{ sprintf(
-								/* translators: %d: maximum number of journey stages */
-								__(
-									'Only the first %d stages will be rendered on the front end.',
-									'customer-journey-stepper'
-								),
-								MAX_STAGES
-							) }
+							{ countError }
 						</Notice>
 					) }
 
