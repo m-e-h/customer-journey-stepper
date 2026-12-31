@@ -1,0 +1,75 @@
+name: Deploy Playground Demo
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Playground bundle and plugin ZIP
+        run: npm run demo:bundle
+
+      - name: Prepare GitHub Pages artifact
+        run: |
+          mkdir -p _site
+          cp customer-journey-stepper-playground.zip _site/
+          cp customer-journey-stepper.zip _site/
+          touch _site/.nojekyll
+          cat <<'EOF' > _site/index.html
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Customer Journey Stepper — Live Playground Demo</title>
+            <meta http-equiv="refresh" content="0; url=https://playground.wordpress.net/?blueprint-url=https://martyhelmick.com/customer-journey-stepper/customer-journey-stepper-playground.zip">
+          </head>
+          <body>
+            <p>Launching WordPress Playground… <a href="https://playground.wordpress.net/?blueprint-url=https://martyhelmick.com/customer-journey-stepper/customer-journey-stepper-playground.zip">Open the live demo</a>.</p>
+          </body>
+          </html>
+          EOF
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

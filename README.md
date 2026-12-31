@@ -4,6 +4,16 @@ A full-width Gutenberg section for walking visitors through a three-to-six-stage
 
 ## Try the demo
 
+### Live in the browser
+
+Open the hosted WordPress Playground demo directly in your browser (no local setup needed):
+
+https://playground.wordpress.net/?blueprint-url=https://martyhelmick.com/customer-journey-stepper/customer-journey-stepper-playground.zip
+
+That link loads a fresh WordPress Playground instance logged in as admin, installs the built plugin from GitHub Pages, imports four demo WebPs with alt text, and opens `/journey-stepper-demo/` with two journeys: a dark manual one on top, and a light one below that advances every 4.5 seconds. Hit **Edit Page** in the admin bar to try editing the same blocks in Gutenberg.
+
+### Run locally with Playground CLI
+
 From the plugin directory, use Node.js 22.22.2+ (22.x), 24.15+ (24.x), or 26+ with npm (I tested the build on Node.js 26.15.1):
 
 ```sh
@@ -12,7 +22,7 @@ npm run demo:bundle
 npx @wp-playground/cli@3.1.73 server --blueprint=./customer-journey-stepper-playground.zip
 ```
 
-Once Playground is up, open `/journey-stepper-demo/` at the local address it prints. The bundled blueprint activates the compiled plugin, imports four WebPs with alt text, and creates two journeys on the page: a dark manual one on top, and a light one below that advances every 4.5 seconds. Hit **Edit Page** if you want to try the same content in Gutenberg. Use a fresh Playground session each time you re-import.
+Once Playground is up, open `/journey-stepper-demo/` at the local address it prints. Use a fresh Playground session each time you re-import.
 
 ### Install on a WordPress site
 
